@@ -1,18 +1,24 @@
-class FocusSession {
+class StudySession {
   final String _id;
   final String _courseId;
   final String _assignmentId;
   final String _stepId;
   final int _minutesSpent;
   final DateTime _completedAt;
+  bool completedStep;
+  bool endedEarly;
+  bool reopened;
 
-  FocusSession({
+  StudySession({
     required String id,
     required String courseId,
     required String assignmentId,
     required String stepId,
     required this._minutesSpent,
     DateTime? completedAt,
+    this.completedStep = false,
+    this.endedEarly = false,
+    this.reopened = false,
   }) : _id = id.trim(),
        _courseId = courseId.trim(),
        _assignmentId = assignmentId.trim(),
@@ -45,7 +51,7 @@ class FocusSession {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is FocusSession && other._id == _id;
+    return other is StudySession && other._id == _id;
   }
 
   @override
@@ -53,6 +59,6 @@ class FocusSession {
 
   @override
   String toString() {
-    return 'FocusSession(id: $_id, course: $_courseId, minutes: $_minutesSpent, at: $_completedAt)';
+    return 'StudySession(id: $_id, course: $_courseId, minutes: $_minutesSpent, at: $_completedAt)';
   }
 }

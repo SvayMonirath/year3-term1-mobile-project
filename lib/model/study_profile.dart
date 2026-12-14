@@ -10,7 +10,6 @@ class StudyProfile {
     this.stepDurationMinutes = 25,
     this.breakDurationMinutes = 5,
   }) : dailyWorkloadLimitMinutes = dailyWorkloadLimitMinutes ?? 240 {
-    // raise limit if goal is bigger than limit
     if (dailyStudyGoalMinutes > this.dailyWorkloadLimitMinutes) {
       this.dailyWorkloadLimitMinutes = dailyStudyGoalMinutes;
     }
@@ -19,7 +18,9 @@ class StudyProfile {
 
   void _checkBounds() {
     if (dailyStudyGoalMinutes < 15 || dailyStudyGoalMinutes > 720) {
-      throw ArgumentError('daily study goal must be between 15 and 720 minutes');
+      throw ArgumentError(
+        'daily study goal must be between 15 and 720 minutes',
+      );
     }
     if (dailyWorkloadLimitMinutes < dailyStudyGoalMinutes ||
         dailyWorkloadLimitMinutes > 720) {

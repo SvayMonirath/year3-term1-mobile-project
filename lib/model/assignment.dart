@@ -1,4 +1,4 @@
-import 'work_step.dart';
+import 'assignment_step.dart';
 
 enum AssignmentType {
   homework,
@@ -13,7 +13,7 @@ class Assignment {
   DateTime? dueDate;
   AssignmentType type;
   bool _isCompleted;
-  final List<WorkStep> _steps;
+  final List<AssignmentStep> _steps;
 
   Assignment({
     required String id,
@@ -22,11 +22,11 @@ class Assignment {
     this.dueDate,
     this.type = AssignmentType.homework,
     this._isCompleted = false,
-    List<WorkStep>? steps,
+    List<AssignmentStep>? steps,
   }) : _id = id.trim(),
        _courseId = courseId.trim(),
        _title = title.trim(),
-       _steps = steps != null ? List<WorkStep>.from(steps) : [] {
+       _steps = steps != null ? List<AssignmentStep>.from(steps) : [] {
     if (_id.isEmpty) {
       throw ArgumentError('assignment id cannot be empty');
     }
@@ -43,7 +43,7 @@ class Assignment {
   String get title => _title;
   bool get isCompleted => _isCompleted;
 
-  List<WorkStep> get steps => List.unmodifiable(_steps);
+  List<AssignmentStep> get steps => List.unmodifiable(_steps);
 
   bool get isOverdue =>
       !_isCompleted && dueDate != null && DateTime.now().isAfter(dueDate!);
@@ -56,7 +56,7 @@ class Assignment {
     _title = cleaned;
   }
 
-  void addStep(WorkStep step) {
+  void addStep(AssignmentStep step) {
     if (_isCompleted) {
       throw StateError('cannot add steps to a completed assignment');
     }
@@ -95,7 +95,7 @@ class Assignment {
     return completedCount / _steps.length;
   }
 
-  List<WorkStep> get pendingSteps {
+  List<AssignmentStep> get pendingSteps {
     return _steps.where((s) => !s.isCompleted).toList();
   }
 

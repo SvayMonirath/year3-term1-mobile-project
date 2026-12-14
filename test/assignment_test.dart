@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_project/model/assignment.dart';
-import 'package:mobile_project/model/work_step.dart';
+import 'package:mobile_project/model/assignment_step.dart';
 
 void main() {
   group('Assignment', () {
@@ -61,8 +61,8 @@ void main() {
         dueDate: null,
       );
 
-      final step1 = WorkStep(id: 's1', title: 'Step 1', estimatedMinutes: 20);
-      final step2 = WorkStep(id: 's2', title: 'Step 2', estimatedMinutes: 30);
+      final step1 = AssignmentStep(id: 's1', title: 'Step 1', estimatedMinutes: 20);
+      final step2 = AssignmentStep(id: 's2', title: 'Step 2', estimatedMinutes: 30);
       assignment.addStep(step1);
       assignment.addStep(step2);
 

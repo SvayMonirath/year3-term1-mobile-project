@@ -1,6 +1,6 @@
 import '../model/course.dart';
 import '../model/assignment.dart';
-import '../model/work_step.dart';
+import '../model/assignment_step.dart';
 import '../model/study_profile.dart';
 
 class StudyService {
@@ -72,7 +72,7 @@ class StudyService {
     required String title,
     DateTime? dueDate,
     AssignmentType type = AssignmentType.homework,
-    List<WorkStep>? steps,
+    List<AssignmentStep>? steps,
   }) {
     final course = findCourseById(courseId);
     if (course == null) {
@@ -134,7 +134,7 @@ class StudyService {
     }
   }
 
-  WorkStep addStepToAssignment({
+  AssignmentStep addStepToAssignment({
     required String assignmentId,
     required String stepId,
     required String title,
@@ -149,7 +149,7 @@ class StudyService {
       throw StateError('cannot add step to completed assignment');
     }
 
-    final step = WorkStep(
+    final step = AssignmentStep(
       id: stepId,
       title: title,
       estimatedMinutes: estimatedMinutes ?? _profile.stepDurationMinutes,

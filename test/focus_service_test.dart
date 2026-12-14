@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_project/model/assignment.dart';
 import 'package:mobile_project/model/course.dart';
 import 'package:mobile_project/service/study_service.dart';
 import 'package:mobile_project/service/focus_service.dart';
@@ -33,7 +34,7 @@ void main() {
         title: 'Step 1',
       );
 
-      final session = focusService.recordFocusSession(
+      final session = focusService.recordStudySession(
         id: 'sess1',
         courseId: 'c1',
         assignmentId: 'a1',
@@ -94,7 +95,7 @@ void main() {
       );
 
       // Student studied yesterday and two days ago, but has not studied today yet
-      focusService.recordFocusSession(
+      focusService.recordStudySession(
         id: 's_yest',
         courseId: 'c1',
         assignmentId: 'a1',
@@ -102,7 +103,7 @@ void main() {
         minutesSpent: 30,
         completedAt: yesterday,
       );
-      focusService.recordFocusSession(
+      focusService.recordStudySession(
         id: 's_prev',
         courseId: 'c1',
         assignmentId: 'a1',
@@ -118,7 +119,7 @@ void main() {
       );
 
       // After studying today, streak extends to 3
-      focusService.recordFocusSession(
+      focusService.recordStudySession(
         id: 's_today',
         courseId: 'c1',
         assignmentId: 'a1',
@@ -147,7 +148,7 @@ void main() {
         title: 'Step',
       );
 
-      focusService.recordFocusSession(
+      focusService.recordStudySession(
         id: 's_old',
         courseId: 'c1',
         assignmentId: 'a1',
@@ -304,6 +305,99 @@ void main() {
       expect(scoreSmall, equals(80.0));
       expect(scoreMed, equals(85.0));
       expect(scoreHeavy, equals(90.0));
+    });
+  });
+
+  group('FocusService - Prototype Parity Helpers', () {
+    test('getTodayWins and syncStepSessions track completed and reopened steps', () {
+      final now = DateTime(2026, 12, 14, 10);
+      studyService.createAssignmentForCourse(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        title: 'M3',
+      );
+      studyService.addStepToAssignment(
+        assignmentId: 'a1',
+        stepId: 's1',
+        title: 'Sketch',
+        estimatedMinutes: 25,
+      );
+
+      final session = focusService.recordStudySession(
+        id: 'ses1',
+        courseId: 'c1',
+        assignmentId: 'a1',
+        stepId: 's1',
+        minutesSpent: 25,
+        completedAt: now,
+      );
+      session.completedStep = true;
+
+      var wins = focusService.getTodayWins(relativeNow: now);
+      expect(wins.minutes, equals(25));
+      expect(wins.stepsDone, equals(1));
+      expect(wins.sessionsCount, equals(1));
+
+      focusService.syncStepSessions(stepId: 's1', isDone: false);
+      wins = focusService.getTodayWins(relativeNow: now);
+      expect(wins.minutes, equals(25));
+      expect(wins.stepsDone, equals(0));
+      expect(focusService.sessions.first.reopened, isTrue);
+
+      focusService.syncStepSessions(stepId: 's1', isDone: true);
+      wins = focusService.getTodayWins(relativeNow: now);
+      expect(wins.stepsDone, equals(1));
+      expect(focusService.sessions.first.reopened, isFalse);
+    });
+
+    test('rankAssignments sorts by priority, easiest, hardest, and dueSoon', () {
+      final now = DateTime(2026, 12, 14, 10);
+      final aEasy = studyService.createAssignmentForCourse(
+        courseId: 'c1',
+        assignmentId: 'a_easy',
+        title: 'Warmup',
+      );
+      studyService.addStepToAssignment(
+        assignmentId: aEasy.id,
+        stepId: 's_easy',
+        title: 'Quick read',
+        estimatedMinutes: 10,
+      );
+
+      final aHard = studyService.createAssignmentForCourse(
+        courseId: 'c1',
+        assignmentId: 'a_hard',
+        title: 'Architecture',
+        dueDate: DateTime(2026, 12, 15),
+      );
+      studyService.addStepToAssignment(
+        assignmentId: aHard.id,
+        stepId: 's_hard',
+        title: 'Design',
+        estimatedMinutes: 45,
+      );
+
+      final byPriority = focusService.rankAssignments(
+        course1,
+        filter: AssignmentFilter.priority,
+        relativeNow: now,
+      );
+      expect(byPriority.topPriority?.id, equals('a_hard'));
+      expect(byPriority.items.map((a) => a.id).toList(), equals(['a_hard', 'a_easy']));
+
+      final byEasiest = focusService.rankAssignments(
+        course1,
+        filter: AssignmentFilter.easiest,
+        relativeNow: now,
+      );
+      expect(byEasiest.items.map((a) => a.id).toList(), equals(['a_easy', 'a_hard']));
+
+      final byDue = focusService.rankAssignments(
+        course1,
+        filter: AssignmentFilter.dueSoon,
+        relativeNow: now,
+      );
+      expect(byDue.items.map((a) => a.id).toList(), equals(['a_hard']));
     });
   });
 }

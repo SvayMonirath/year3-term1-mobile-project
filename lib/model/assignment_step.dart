@@ -1,4 +1,4 @@
-class WorkStep {
+class AssignmentStep {
   static const int defaultMinutes = 25;
   static const int maxMinutes = 480;
 
@@ -7,7 +7,7 @@ class WorkStep {
   int _estimatedMinutes;
   bool _isCompleted;
 
-  WorkStep({
+  AssignmentStep({
     required String id,
     required String title,
     this._estimatedMinutes = defaultMinutes,
@@ -61,7 +61,7 @@ class WorkStep {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is WorkStep && other._id == _id;
+    return other is AssignmentStep && other._id == _id;
   }
 
   @override
@@ -69,6 +69,6 @@ class WorkStep {
 
   @override
   String toString() {
-    return 'WorkStep(id: $_id, title: $_title, minutes: $_estimatedMinutes, done: $_isCompleted)';
+    return 'AssignmentStep(id: $_id, title: $_title, minutes: $_estimatedMinutes, done: $_isCompleted)';
   }
 }

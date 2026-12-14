@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_project/model/course.dart';
-import 'package:mobile_project/model/work_step.dart';
-import 'package:mobile_project/model/recommended_action.dart';
+import 'package:mobile_project/model/assignment_step.dart';
+import 'package:mobile_project/service/recommended_action.dart';
 
 void main() {
   group('RecommendedAction', () {
     test('holds task details, course info, and priority score', () {
-      final step = WorkStep(id: 's1', title: 'Write Intro', estimatedMinutes: 25);
+      final step = AssignmentStep(id: 's1', title: 'Write Intro', estimatedMinutes: 25);
       final dueDate = DateTime.now().add(const Duration(days: 2));
 
       final action = RecommendedAction(
@@ -31,7 +31,7 @@ void main() {
     });
 
     test('is equal when task and course match', () {
-      final step = WorkStep(id: 's1', title: 'Step 1');
+      final step = AssignmentStep(id: 's1', title: 'Step 1');
       final a1 = RecommendedAction(
         step: step,
         assignmentId: 'a1',

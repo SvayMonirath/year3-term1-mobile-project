@@ -1,17 +1,18 @@
 import '../model/assignment.dart';
-import '../model/focus_session.dart';
-import '../model/recommended_action.dart';
+import '../model/course.dart';
+import '../model/study_session.dart';
+import 'recommended_action.dart';
 import 'study_service.dart';
 
 class FocusService {
   final StudyService studyService;
-  final List<FocusSession> _sessions = [];
+  final List<StudySession> _sessions = [];
 
   FocusService({required this.studyService});
 
-  List<FocusSession> get sessions => List.unmodifiable(_sessions);
+  List<StudySession> get sessions => List.unmodifiable(_sessions);
 
-  FocusSession recordFocusSession({
+  StudySession recordStudySession({
     required String id,
     required String courseId,
     required String assignmentId,
@@ -34,7 +35,7 @@ class FocusService {
       throw ArgumentError('step not found');
     }
 
-    final session = FocusSession(
+    final session = StudySession(
       id: id,
       courseId: courseId,
       assignmentId: assignmentId,
@@ -47,7 +48,7 @@ class FocusService {
     return session;
   }
 
-  FocusSession recordSessionAndCompleteStep({
+  StudySession recordSessionAndCompleteStep({
     required String id,
     required String courseId,
     required String assignmentId,
@@ -55,7 +56,7 @@ class FocusService {
     required int minutesSpent,
     DateTime? completedAt,
   }) {
-    final session = recordFocusSession(
+    final session = recordStudySession(
       id: id,
       courseId: courseId,
       assignmentId: assignmentId,
@@ -196,7 +197,7 @@ class FocusService {
     );
   }
 
-  // calculate priority score for an assignment
+  // recommended step base on how soon is a due date, how much progress has been made, has it been worked on recently, type of assignment, and how long it will take to complete
   double calculatePriorityScore(
     Assignment assignment, {
     DateTime? relativeNow,
@@ -303,4 +304,167 @@ class FocusService {
     final steps = getTopRecommendedSteps(limit: 1, relativeNow: relativeNow);
     return steps.isNotEmpty ? steps.first : null;
   }
+
+  /// Summarizes today's logged focus minutes, completed steps, and session count.
+  TodayWins getTodayWins({DateTime? relativeNow}) {
+    final now = relativeNow ?? DateTime.now();
+    int minutes = 0;
+    int stepsDone = 0;
+    int sessionsCount = 0;
+    for (final s in _sessions) {
+      final d = s.completedAt;
+      if (d.year == now.year && d.month == now.month && d.day == now.day) {
+        sessionsCount++;
+        minutes += s.minutesSpent;
+        if (s.completedStep && !s.reopened) {
+          stepsDone++;
+        }
+      }
+    }
+    return TodayWins(
+      minutes: minutes,
+      stepsDone: stepsDone,
+      sessionsCount: sessionsCount,
+    );
+  }
+
+  /// Syncs logged sessions when a step is unticked (reopened) or re-ticked.
+  void syncStepSessions({required String stepId, required bool isDone}) {
+    for (final s in _sessions) {
+      if (s.stepId != stepId) continue;
+      if (!isDone && s.completedStep) {
+        s.completedStep = false;
+        s.reopened = true;
+      } else if (isDone && s.reopened) {
+        s.completedStep = true;
+        s.reopened = false;
+      }
+    }
+  }
+
+  /// Returns the next unfinished step in the same assignment, or top global pick.
+  RecommendedAction? getNextSessionStep({
+    required String courseId,
+    required String assignmentId,
+    DateTime? relativeNow,
+  }) {
+    final all = getTopRecommendedSteps(limit: 100, relativeNow: relativeNow);
+    for (final action in all) {
+      if (action.courseId == courseId && action.assignmentId == assignmentId) {
+        return action;
+      }
+    }
+    return all.isNotEmpty ? all.first : null;
+  }
+
+  /// Ranks and filters assignments within a single course.
+  RankedAssignments rankAssignments(
+    Course course, {
+    AssignmentFilter filter = AssignmentFilter.all,
+    DateTime? relativeNow,
+  }) {
+    final now = relativeNow ?? DateTime.now();
+    final recMap = <String, RecommendedAction>{
+      for (final r in getTopRecommendedSteps(limit: 100, relativeNow: now))
+        if (r.courseId == course.id) r.assignmentId: r,
+    };
+
+    int effortScore(int pendingMins, int pendingCount) {
+      if (pendingMins <= 20 && pendingCount <= 2) return 1;
+      if (pendingMins > 50 || pendingCount >= 4) return 3;
+      return 2;
+    }
+
+    final entries = course.assignments.map((a) {
+      final pending = a.steps.where((s) => !s.isCompleted).toList();
+      final pendingMins = pending.fold<int>(0, (sum, s) => sum + s.estimatedMinutes);
+      final isDone = a.isCompleted || (a.steps.isNotEmpty && pending.isEmpty);
+      final rec = recMap[a.id];
+      return _RankedEntry(
+        assignment: a,
+        isDone: isDone,
+        pendingMins: pendingMins,
+        effortScore: effortScore(pendingMins, pending.length),
+        priorityScore: rec?.priorityScore ?? (a.steps.isEmpty ? 10.0 : -100.0),
+      );
+    }).toList();
+
+    final incomplete = entries.where((e) => !e.isDone).toList()
+      ..sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
+    final topPriority = incomplete.isNotEmpty ? incomplete.first.assignment : null;
+
+    List<_RankedEntry> sorted = List.of(entries);
+    switch (filter) {
+      case AssignmentFilter.all:
+        break;
+      case AssignmentFilter.priority:
+        sorted.sort((a, b) {
+          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
+          return doneCmp != 0 ? doneCmp : b.priorityScore.compareTo(a.priorityScore);
+        });
+      case AssignmentFilter.easiest:
+        sorted.sort((a, b) {
+          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
+          if (doneCmp != 0) return doneCmp;
+          final effCmp = a.effortScore.compareTo(b.effortScore);
+          return effCmp != 0 ? effCmp : a.pendingMins.compareTo(b.pendingMins);
+        });
+      case AssignmentFilter.hardest:
+        sorted.sort((a, b) {
+          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
+          if (doneCmp != 0) return doneCmp;
+          final effCmp = b.effortScore.compareTo(a.effortScore);
+          return effCmp != 0 ? effCmp : b.pendingMins.compareTo(a.pendingMins);
+        });
+      case AssignmentFilter.dueSoon:
+        sorted = sorted.where((e) => e.assignment.dueDate != null).toList()
+          ..sort((a, b) {
+            final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
+            if (doneCmp != 0) return doneCmp;
+            return a.assignment.dueDate!.compareTo(b.assignment.dueDate!);
+          });
+    }
+
+    return RankedAssignments(
+      topPriority: topPriority,
+      items: sorted.map((e) => e.assignment).toList(),
+    );
+  }
+}
+
+class TodayWins {
+  final int minutes;
+  final int stepsDone;
+  final int sessionsCount;
+
+  const TodayWins({
+    required this.minutes,
+    required this.stepsDone,
+    required this.sessionsCount,
+  });
+}
+
+enum AssignmentFilter { all, priority, easiest, hardest, dueSoon }
+
+class RankedAssignments {
+  final Assignment? topPriority;
+  final List<Assignment> items;
+
+  const RankedAssignments({required this.topPriority, required this.items});
+}
+
+class _RankedEntry {
+  final Assignment assignment;
+  final bool isDone;
+  final int pendingMins;
+  final int effortScore;
+  final double priorityScore;
+
+  const _RankedEntry({
+    required this.assignment,
+    required this.isDone,
+    required this.pendingMins,
+    required this.effortScore,
+    required this.priorityScore,
+  });
 }

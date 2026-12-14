@@ -1,8 +1,8 @@
-import 'course.dart';
-import 'work_step.dart';
+import '../model/course.dart';
+import '../model/assignment_step.dart';
 
 class RecommendedAction {
-  final WorkStep step;
+  final AssignmentStep step;
   final String assignmentId;
   final String assignmentTitle;
   final DateTime? dueDate;
