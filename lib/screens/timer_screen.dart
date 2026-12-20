@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../service/focus_service.dart';
 import '../service/recommended_action.dart';
+import 'result_screen.dart';
 
 class TimerScreen extends StatefulWidget {
   final FocusService focusService;
   final RecommendedAction action;
   final VoidCallback onChanged;
+  final int? breakMinutes;
 
   const TimerScreen({
     super.key,
     required this.focusService,
     required this.action,
     required this.onChanged,
+    this.breakMinutes,
   });
 
   @override
@@ -28,10 +31,13 @@ class _TimerScreenState extends State<TimerScreen> {
   bool isRunning = false;
   bool isClosing = false;
 
+  bool get isBreak => widget.breakMinutes != null;
+
   @override
   void initState() {
     super.initState();
-    totalSeconds = widget.action.step.estimatedMinutes * 60;
+    final mins = widget.breakMinutes ?? widget.action.step.estimatedMinutes;
+    totalSeconds = mins * 60;
     secondsLeft = totalSeconds;
   }
 
@@ -68,6 +74,18 @@ class _TimerScreenState extends State<TimerScreen> {
     }
   }
 
+  void adjustMinutes(int delta) {
+    final change = delta * 60;
+    final nextLeft = secondsLeft + change;
+    if (nextLeft < 60) return;
+    setState(() {
+      secondsLeft = nextLeft;
+      totalSeconds = totalSeconds + change < nextLeft
+          ? nextLeft
+          : totalSeconds + change;
+    });
+  }
+
   void resetTimer() {
     timer?.cancel();
     setState(() {
@@ -76,45 +94,129 @@ class _TimerScreenState extends State<TimerScreen> {
     });
   }
 
+  int getElapsedSeconds() {
+    final diff = totalSeconds - secondsLeft;
+    return diff < 0 ? 0 : diff;
+  }
+
   int getSpentMinutes() {
-    final elapsedSeconds = totalSeconds - secondsLeft;
+    final elapsedSeconds = getElapsedSeconds();
     if (elapsedSeconds <= 0) return 1;
     final mins = (elapsedSeconds / 60).ceil();
     return mins < 1 ? 1 : mins;
+  }
+
+  void openResult(int mins, bool completedStep) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ResultScreen(
+          focusService: widget.focusService,
+          action: widget.action,
+          minutesSpent: mins,
+          completedStep: completedStep,
+          onChanged: widget.onChanged,
+        ),
+      ),
+    );
   }
 
   void markDone() {
     if (isClosing) return;
     isClosing = true;
     timer?.cancel();
+    if (isBreak) {
+      Navigator.pop(context);
+      return;
+    }
+    final mins = getSpentMinutes();
     final session = widget.focusService.recordSessionAndCompleteStep(
       id: 'ss_${DateTime.now().microsecondsSinceEpoch}',
       courseId: widget.action.courseId,
       assignmentId: widget.action.assignmentId,
       stepId: widget.action.step.id,
-      minutesSpent: getSpentMinutes(),
+      minutesSpent: mins,
     );
     session.completedStep = true;
     widget.onChanged();
-    Navigator.pop(context);
+    openResult(mins, true);
   }
 
-  void stopAndSave() {
+  Future<void> onEndEarly() async {
     if (isClosing) return;
+    if (isBreak) {
+      isClosing = true;
+      timer?.cancel();
+      Navigator.pop(context);
+      return;
+    }
+    final elapsed = getElapsedSeconds();
+    if (elapsed < 10) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Stop timer?'),
+          content: const Text(
+            'Under 10 seconds elapsed. Stop without saving?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep going'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Stop'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || discard != true) return;
+      isClosing = true;
+      timer?.cancel();
+      Navigator.pop(context);
+      return;
+    }
+
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('End early?'),
+        content: Text('Save ${getSpentMinutes()} min to history?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'cancel'),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: const Text('Discard'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null || choice == 'cancel') return;
     isClosing = true;
     timer?.cancel();
-    if (totalSeconds - secondsLeft > 0) {
-      final session = widget.focusService.recordStudySession(
-        id: 'ss_${DateTime.now().microsecondsSinceEpoch}',
-        courseId: widget.action.courseId,
-        assignmentId: widget.action.assignmentId,
-        stepId: widget.action.step.id,
-        minutesSpent: getSpentMinutes(),
-      );
-      session.endedEarly = true;
-      widget.onChanged();
+    if (choice == 'discard') {
+      Navigator.pop(context);
+      return;
     }
-    Navigator.pop(context);
+    final mins = getSpentMinutes();
+    final session = widget.focusService.recordStudySession(
+      id: 'ss_${DateTime.now().microsecondsSinceEpoch}',
+      courseId: widget.action.courseId,
+      assignmentId: widget.action.assignmentId,
+      stepId: widget.action.step.id,
+      minutesSpent: mins,
+    );
+    session.endedEarly = true;
+    widget.onChanged();
+    openResult(mins, false);
   }
 
   String formatTime(int seconds) {
@@ -126,27 +228,47 @@ class _TimerScreenState extends State<TimerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Timer')),
+      appBar: AppBar(title: Text(isBreak ? 'Break' : 'Timer')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(widget.action.courseName),
-            const SizedBox(height: 4),
-            Text(widget.action.assignmentTitle),
-            const SizedBox(height: 8),
-            Text(
-              widget.action.step.title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 36),
+            Text(isBreak ? 'Take a short break' : widget.action.courseName),
+            if (!isBreak) ...[
+              const SizedBox(height: 4),
+              Text(widget.action.assignmentTitle),
+              const SizedBox(height: 8),
+              Text(
+                widget.action.step.title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            const SizedBox(height: 32),
             Text(
               formatTime(secondsLeft),
               style: const TextStyle(fontSize: 64, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 36),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: () => adjustMinutes(-5),
+                  child: const Text('-5 min'),
+                ),
+                const SizedBox(width: 12),
+                TextButton(
+                  onPressed: () => adjustMinutes(5),
+                  child: const Text('+5 min'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -167,13 +289,15 @@ class _TimerScreenState extends State<TimerScreen> {
               children: [
                 ElevatedButton(
                   onPressed: markDone,
-                  child: const Text('Done'),
+                  child: Text(isBreak ? 'End break' : 'Done'),
                 ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: stopAndSave,
-                  child: const Text('Save and stop'),
-                ),
+                if (!isBreak) ...[
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: onEndEarly,
+                    child: const Text('Save and stop'),
+                  ),
+                ],
               ],
             ),
           ],
