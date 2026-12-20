@@ -98,7 +98,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Daily workload limit (min)',
                 ),
-                validator: (v) => validateRange(v, 15, 720),
+                validator: (v) {
+                  final err = validateRange(v, 15, 720);
+                  if (err != null) return err;
+                  final goal = int.tryParse(goalController.text) ?? 0;
+                  final limit = int.parse(v!);
+                  if (limit < goal) return 'must be at least $goal';
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(

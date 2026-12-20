@@ -30,6 +30,7 @@ class _TimerScreenState extends State<TimerScreen> {
   late int secondsLeft;
   bool isRunning = false;
   bool isClosing = false;
+  bool isDialogOpen = false;
 
   bool get isBreak => widget.breakMinutes != null;
 
@@ -59,6 +60,7 @@ class _TimerScreenState extends State<TimerScreen> {
         isRunning = true;
       });
       timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
         if (secondsLeft <= 1) {
           timer?.cancel();
           setState(() {
@@ -75,9 +77,10 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   void adjustMinutes(int delta) {
+    if (isClosing) return;
     final change = delta * 60;
     final nextLeft = secondsLeft + change;
-    if (nextLeft < 60) return;
+    if (nextLeft < 60 || nextLeft > 480 * 60) return;
     setState(() {
       secondsLeft = nextLeft;
       totalSeconds = totalSeconds + change < nextLeft
@@ -143,13 +146,21 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   Future<void> onEndEarly() async {
-    if (isClosing) return;
+    if (isClosing || isDialogOpen) return;
     if (isBreak) {
       isClosing = true;
       timer?.cancel();
       Navigator.pop(context);
       return;
     }
+    final wasRunning = isRunning;
+    if (wasRunning) {
+      timer?.cancel();
+      setState(() {
+        isRunning = false;
+      });
+    }
+    isDialogOpen = true;
     final elapsed = getElapsedSeconds();
     if (elapsed < 10) {
       final discard = await showDialog<bool>(
@@ -171,7 +182,12 @@ class _TimerScreenState extends State<TimerScreen> {
           ],
         ),
       );
-      if (!mounted || discard != true) return;
+      isDialogOpen = false;
+      if (!mounted) return;
+      if (discard != true) {
+        if (wasRunning && secondsLeft > 0) toggleTimer();
+        return;
+      }
       isClosing = true;
       timer?.cancel();
       Navigator.pop(context);
@@ -199,7 +215,12 @@ class _TimerScreenState extends State<TimerScreen> {
         ],
       ),
     );
-    if (!mounted || choice == null || choice == 'cancel') return;
+    isDialogOpen = false;
+    if (!mounted) return;
+    if (choice == null || choice == 'cancel') {
+      if (wasRunning && secondsLeft > 0) toggleTimer();
+      return;
+    }
     isClosing = true;
     timer?.cancel();
     if (choice == 'discard') {

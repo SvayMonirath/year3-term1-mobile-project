@@ -4,7 +4,7 @@ import '../service/focus_service.dart';
 import '../service/recommended_action.dart';
 import 'timer_screen.dart';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   final FocusService focusService;
   final RecommendedAction action;
   final int minutesSpent;
@@ -21,12 +21,42 @@ class ResultScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final nextStep = focusService.getNextSessionStep(
-      courseId: action.courseId,
-      assignmentId: action.assignmentId,
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  bool isClosing = false;
+
+  void openNext(RecommendedAction action, {int? breakMinutes}) {
+    if (isClosing) return;
+    isClosing = true;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TimerScreen(
+          focusService: widget.focusService,
+          action: action,
+          onChanged: widget.onChanged,
+          breakMinutes: breakMinutes,
+        ),
+      ),
     );
-    final breakMins = focusService.studyService.profile.breakDurationMinutes;
+  }
+
+  void goBack() {
+    if (isClosing) return;
+    isClosing = true;
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nextStep = widget.focusService.getNextSessionStep(
+      courseId: widget.action.courseId,
+      assignmentId: widget.action.assignmentId,
+    );
+    final breakMins =
+        widget.focusService.studyService.profile.breakDurationMinutes;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Session done')),
@@ -36,55 +66,29 @@ class ResultScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              completedStep ? 'Step completed' : 'Ended early',
+              widget.completedStep ? 'Step completed' : 'Ended early',
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(action.step.title, textAlign: TextAlign.center),
+            Text(widget.action.step.title, textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
-              '$minutesSpent min logged',
+              '${widget.minutesSpent} min logged',
               style: const TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 28),
             if (nextStep != null)
               ElevatedButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => TimerScreen(
-                        focusService: focusService,
-                        action: nextStep,
-                        onChanged: onChanged,
-                      ),
-                    ),
-                  );
-                },
+                onPressed: () => openNext(nextStep),
                 child: Text('Next: ${nextStep.step.title}'),
               ),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => TimerScreen(
-                      focusService: focusService,
-                      action: action,
-                      onChanged: onChanged,
-                      breakMinutes: breakMins,
-                    ),
-                  ),
-                );
-              },
+              onPressed: () => openNext(widget.action, breakMinutes: breakMins),
               child: Text('Take $breakMins min break'),
             ),
             const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Back'),
-            ),
+            TextButton(onPressed: goBack, child: const Text('Back')),
           ],
         ),
       ),

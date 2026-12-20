@@ -167,52 +167,57 @@ class _StepsScreenState extends State<StepsScreen> {
                     horizontal: 12,
                     vertical: 6,
                   ),
-                  child: ListTile(
-                    leading: Checkbox(
-                      value: step.isCompleted,
-                      onChanged: (value) {
-                        if (value != null) {
-                          toggleStep(step, value);
-                        }
-                      },
-                    ),
-                    title: Text(
-                      step.title,
-                      style: TextStyle(
-                        decoration: step.isCompleted
-                            ? TextDecoration.lineThrough
-                            : null,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Checkbox(
+                          value: step.isCompleted,
+                          onChanged: (value) {
+                            if (value != null) {
+                              toggleStep(step, value);
+                            }
+                          },
+                        ),
+                        title: Text(
+                          step.title,
+                          style: TextStyle(
+                            decoration: step.isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        subtitle: Text('${step.estimatedMinutes} min'),
+                        trailing: step.isCompleted
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.play_arrow),
+                                onPressed: () => startTimer(step),
+                              ),
                       ),
-                    ),
-                    subtitle: Text('${step.estimatedMinutes} min'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (index > 0)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (index > 0)
+                            IconButton(
+                              icon: const Icon(Icons.arrow_upward),
+                              onPressed: () => moveStep(index, index - 1),
+                            ),
+                          if (index < steps.length - 1)
+                            IconButton(
+                              icon: const Icon(Icons.arrow_downward),
+                              onPressed: () => moveStep(index, index + 1),
+                            ),
                           IconButton(
-                            icon: const Icon(Icons.arrow_upward),
-                            onPressed: () => moveStep(index, index - 1),
+                            icon: const Icon(Icons.edit),
+                            onPressed: () => onEditStep(step),
                           ),
-                        if (index < steps.length - 1)
                           IconButton(
-                            icon: const Icon(Icons.arrow_downward),
-                            onPressed: () => moveStep(index, index + 1),
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => onDeleteStep(step),
                           ),
-                        if (!step.isCompleted)
-                          IconButton(
-                            icon: const Icon(Icons.play_arrow),
-                            onPressed: () => startTimer(step),
-                          ),
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          onPressed: () => onEditStep(step),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => onDeleteStep(step),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },
