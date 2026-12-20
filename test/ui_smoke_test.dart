@@ -51,6 +51,11 @@ void main() {
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
+    expect(find.text('Step completed'), findsOneWidget);
+    expect(find.text('1 min logged'), findsOneWidget);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
     expect(find.text('Nothing left to do. Add a course or step.'), findsOneWidget);
 
     await tester.tap(find.text('History'));
