@@ -51,6 +51,57 @@ class _StepsScreenState extends State<StepsScreen> {
     }
   }
 
+  Future<void> onEditStep(AssignmentStep step) async {
+    final updated = await Navigator.push<AssignmentStep>(
+      context,
+      MaterialPageRoute(builder: (context) => StepForm(step: step)),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() {});
+      widget.onChanged();
+    }
+  }
+
+  Future<void> onDeleteStep(AssignmentStep step) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete step?'),
+        content: Text('Delete "${step.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() {
+      widget.studyService.removeStepFromAssignment(
+        assignmentId: widget.assignment.id,
+        stepId: step.id,
+      );
+      if (widget.assignment.steps.isNotEmpty &&
+          widget.assignment.pendingSteps.isEmpty) {
+        widget.assignment.completeAll();
+      }
+    });
+    widget.onChanged();
+  }
+
+  void moveStep(int oldIndex, int newIndex) {
+    setState(() {
+      widget.assignment.reorderStep(oldIndex, newIndex);
+    });
+    widget.onChanged();
+  }
+
   void toggleStep(AssignmentStep step, bool isDone) {
     setState(() {
       if (isDone) {
@@ -137,22 +188,28 @@ class _StepsScreenState extends State<StepsScreen> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (index > 0)
+                          IconButton(
+                            icon: const Icon(Icons.arrow_upward),
+                            onPressed: () => moveStep(index, index - 1),
+                          ),
+                        if (index < steps.length - 1)
+                          IconButton(
+                            icon: const Icon(Icons.arrow_downward),
+                            onPressed: () => moveStep(index, index + 1),
+                          ),
                         if (!step.isCompleted)
                           IconButton(
                             icon: const Icon(Icons.play_arrow),
                             onPressed: () => startTimer(step),
                           ),
                         IconButton(
+                          icon: const Icon(Icons.edit),
+                          onPressed: () => onEditStep(step),
+                        ),
+                        IconButton(
                           icon: const Icon(Icons.delete_outline),
-                          onPressed: () {
-                            setState(() {
-                              widget.studyService.removeStepFromAssignment(
-                                assignmentId: widget.assignment.id,
-                                stepId: step.id,
-                              );
-                            });
-                            widget.onChanged();
-                          },
+                          onPressed: () => onDeleteStep(step),
                         ),
                       ],
                     ),
