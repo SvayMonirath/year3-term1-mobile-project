@@ -39,6 +39,7 @@ class _StepsScreenState extends State<StepsScreen> {
         ),
       ),
     );
+    if (!mounted) return;
     if (newStep != null) {
       setState(() {
         if (widget.assignment.isCompleted) {
@@ -89,6 +90,7 @@ class _StepsScreenState extends State<StepsScreen> {
         ),
       ),
     );
+    if (!mounted) return;
     setState(() {});
   }
 

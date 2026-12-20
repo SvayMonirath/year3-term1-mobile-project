@@ -13,6 +13,7 @@ class _CourseFormState extends State<CourseForm> {
   final _formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
   CourseColor selectedColor = CourseColor.blue;
+  bool isClosing = false;
 
   @override
   void dispose() {
@@ -28,7 +29,9 @@ class _CourseFormState extends State<CourseForm> {
   }
 
   void onSave() {
+    if (isClosing) return;
     if (_formKey.currentState!.validate()) {
+      isClosing = true;
       final course = Course(
         id: 'c_${DateTime.now().microsecondsSinceEpoch}',
         name: nameController.text.trim(),

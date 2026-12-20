@@ -35,6 +35,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
         builder: (context) => AssignmentForm(courseId: widget.course.id),
       ),
     );
+    if (!mounted) return;
     if (newAssignment != null) {
       setState(() {
         widget.course.addAssignment(newAssignment);
@@ -143,6 +144,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                                 ),
                               ),
                             );
+                            if (!mounted) return;
                             setState(() {});
                           },
                         ),

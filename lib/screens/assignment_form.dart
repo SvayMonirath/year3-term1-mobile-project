@@ -16,6 +16,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
   final titleController = TextEditingController();
   AssignmentType selectedType = AssignmentType.homework;
   DateTime? dueDate;
+  bool isClosing = false;
 
   @override
   void dispose() {
@@ -38,6 +39,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
     );
+    if (!mounted) return;
     if (picked != null) {
       setState(() {
         dueDate = picked;
@@ -46,7 +48,9 @@ class _AssignmentFormState extends State<AssignmentForm> {
   }
 
   void onSave() {
+    if (isClosing) return;
     if (_formKey.currentState!.validate()) {
+      isClosing = true;
       final assignment = Assignment(
         id: 'a_${DateTime.now().microsecondsSinceEpoch}',
         courseId: widget.courseId,

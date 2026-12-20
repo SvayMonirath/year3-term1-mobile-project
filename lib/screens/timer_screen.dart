@@ -26,6 +26,7 @@ class _TimerScreenState extends State<TimerScreen> {
   late int totalSeconds;
   late int secondsLeft;
   bool isRunning = false;
+  bool isClosing = false;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _TimerScreenState extends State<TimerScreen> {
         isRunning = false;
       });
     } else {
+      if (secondsLeft <= 0) return;
       setState(() {
         isRunning = true;
       });
@@ -82,6 +84,8 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   void markDone() {
+    if (isClosing) return;
+    isClosing = true;
     timer?.cancel();
     final session = widget.focusService.recordSessionAndCompleteStep(
       id: 'ss_${DateTime.now().microsecondsSinceEpoch}',
@@ -96,6 +100,8 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   void stopAndSave() {
+    if (isClosing) return;
+    isClosing = true;
     timer?.cancel();
     if (totalSeconds - secondsLeft > 0) {
       final session = widget.focusService.recordStudySession(

@@ -15,6 +15,7 @@ class _StepFormState extends State<StepForm> {
   final _formKey = GlobalKey<FormState>();
   final titleController = TextEditingController();
   late final TextEditingController minutesController;
+  bool isClosing = false;
 
   @override
   void initState() {
@@ -50,7 +51,9 @@ class _StepFormState extends State<StepForm> {
   }
 
   void onSave() {
+    if (isClosing) return;
     if (_formKey.currentState!.validate()) {
+      isClosing = true;
       final step = AssignmentStep(
         id: 's_${DateTime.now().microsecondsSinceEpoch}',
         title: titleController.text.trim(),
