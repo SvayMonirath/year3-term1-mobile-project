@@ -1,65 +1,86 @@
-# ADHD Study Assistant
+# Study Focus App
 
-A mobile study manager built with Flutter and pure Dart to help students with ADHD overcome task paralysis, break big assignments into small steps, and build daily study habits.
+A simple offline Flutter app that helps university students (especially students with ADHD) break assignments into small steps, pick what to do next, and focus on one step at a time.
 
----
+## Problems It Solves
 
-## 1. Problems We Solve
+1. **Hard to start**: Picking what to work on first can take too much energy. The app shows up to 3 suggested steps on the home screen.
+2. **Deadlines sneak up**: Tasks due soon get higher priority so big work does not get pushed to the last night.
+3. **Losing your place**: Every assignment is split into short steps, and recent work gets a small boost so it is easy to continue.
+4. **Too much on screen**: The `Today` tab only shows daily numbers and the next few steps instead of every deadline at once.
 
-1. **Task Paralysis**: Students with ADHD often freeze when starting homework. Deciding what to work on first causes overthinking, and students sit stuck for hours unable to begin.
-2. **Deadline Procrastination**: When deadlines are days away, students struggle to feel urgency. Big assignments get delayed until the night before, leading to late-night panic.
-3. **Losing Your Place**: Taking a break often means losing your mental place. Restarting feels so difficult that students abandon half-finished assignments to start something else.
-4. **Visual Overwhelm**: Seeing 15 different deadlines on screen at once causes panic and pulls focus away from the task in front of them.
-
----
-
-## 2. Architecture Overview
+## Architecture Overview
 
 ![Architecture Overview](docs/images/architecture_overview.jpg)
 
----
+```text
+lib/
+  main.dart                 # sets up services, sample data, and runs the app
+  model/
+    course.dart             # subject name, color, and list of assignments
+    assignment.dart         # task title, due date, type, and steps
+    assignment_step.dart    # small step with estimated minutes and done state
+    study_session.dart      # saved record of time spent on a step
+    study_profile.dart      # daily goal, workload limit, step/break length
+  service/
+    study_service.dart      # manages courses, assignments, steps, workload
+    focus_service.dart      # logs sessions, streaks, today wins, ranking
+    recommended_action.dart # combines a step with its assignment and score
+  screens/
+    home_screen.dart        # Today, Courses, History tabs
+    courses_screen.dart     # list and delete courses
+    course_form.dart        # add a course
+    assignments_screen.dart # list, sort, and delete assignments
+    assignment_form.dart    # add an assignment with optional due date
+    steps_screen.dart       # list, check off, delete, and start a step
+    step_form.dart          # add a step with minutes
+    timer_screen.dart       # plain countdown timer (Start/Pause, Reset, Done)
+    history_screen.dart     # total minutes by course and recent sessions
+```
 
-## 3. Data Models
+## Screens (MVP)
 
-* **Course**: A subject or class (e.g., Mobile Development, Algorithms). Holds a name and a color code.
-* **Assignment**: A school task or project that belongs to a Course. Has an optional due date, a task type (exam, project, homework), and a list of steps.
-* **WorkStep**: A small subtask inside an assignment (usually 20 to 30 minutes). Can be marked completed.
-* **FocusSession**: A saved record of focused study time spent on a specific WorkStep.
-* **StudyProfile**: User settings, such as daily study goals, daily workload limits, and timer length.
-* **RecommendedAction**: A read-only card shown to the user. It combines the next unfinished WorkStep, its assignment title, course color, and a priority score.
+- **Today**: Shows today's minutes vs. daily goal, steps done, streak, and top 3 suggested steps with a `Start` button.
+- **Courses**: Add or delete courses, and tap a course to open its assignments.
+- **Assignments**: Add, delete, or sort assignments (`all`, `priority`, `easiest`, `hardest`, `dueSoon`).
+- **Steps**: Add, delete, check off steps, or tap play to open the timer.
+- **Timer**: Shows a plain `MM:SS` countdown number with `Start`/`Pause`, `Reset`, `Done`, and `Save and stop`.
+- **History**: Shows total minutes logged per course and a list of recent study sessions.
 
----
+## How Priority Scoring Works
 
-## 4. Services
+`FocusService.calculatePriorityScore` scores each unfinished assignment from 5 factors:
 
-* **StudyService**:
-  * Manages courses, assignments, and work steps (create, rename, reorder, delete).
-  * Manages the user study profile.
-  * Calculates daily workload in minutes and checks for workload overload.
+1. **Due date**:
+   - Due now or overdue (within 7 days): `100`
+   - Due within 24 hours: `80`
+   - Due within 72 hours: `50`
+   - Overdue more than 7 days: `40` (lowered so current work comes first)
+   - Later or no due date: `20`
+2. **Progress done**: `0` to `30` (closer to finished gets more points).
+3. **Worked on recently**: `+15` if a session was logged in the last 24 hours.
+4. **Task type**: `exam` `+15`, `project` `+10`, `homework` `+0`.
+5. **Task size (due within 48 hours, not overdue)**: `+10` if over 120 minutes left, `+5` if 60 to 120 minutes left.
 
-* **FocusService**:
-  * Records focus timer sessions.
-  * Tracks study habits and daily streaks.
-  * Runs the recommendation engine to pick the top 3 steps to work on.
-  * Depends on `StudyService` to get courses and task data.
+The `Today` tab picks the first unfinished step from each of the top 3 scoring assignments.
 
----
+## What We Used From Outside Class
 
-## 5. How the Recommendation Engine Works
+Most of the UI uses widgets covered in weeks 1 to 12 (`StatelessWidget`, `StatefulWidget`, `setState`, `ListView.builder`, `Card`, `ListTile`, `CircleAvatar`, `Checkbox`, `Form`, `TextFormField`, `DropdownButtonFormField`, `Navigator.push`/`pop`, and `BottomNavigationBar`).
 
-Instead of showing a long list of deadlines, the app calculates a priority score (0 to 100+ points) for every unfinished step based on 5 factors:
+We used three standard APIs that were not covered in the lesson `.dart` files:
 
-1. **Due Date (20 – 80 points)**: Tasks due today or tomorrow get the highest urgency score.
-2. **Progress Done (0 – 30 points)**: Tasks that are almost finished get extra points so students get the reward of completing them.
-3. **Studied Today (15 points)**: If you worked on this task today, it gets a bonus to keep your momentum going.
-4. **Task Type (10 – 15 points)**: Exams and big projects get higher priority than simple reading.
-5. **Task Size (5 – 10 points)**: Heavier steps get a small boost so they are not pushed away forever.
+- **`Timer.periodic` (`dart:async`)** in `lib/screens/timer_screen.dart`
+  - Why: Updates the countdown text by 1 second while the timer is running and cancels cleanly in `dispose()`.
+  - Docs: [Timer.periodic API reference](https://api.dart.dev/dart-async/Timer/Timer.periodic.html)
+- **`showDatePicker`** in `lib/screens/assignment_form.dart`
+  - Why: Opens Flutter's built-in calendar dialog to pick an optional due date instead of parsing typed date strings.
+  - Docs: [showDatePicker API reference](https://api.flutter.dev/flutter/material/showDatePicker.html)
+- **`testWidgets` (`flutter_test`)** in `test/ui_smoke_test.dart`
+  - Why: Runs an automated check for switching tabs, counting down the timer, marking a step done, and seeing it in `History`.
+  - Docs: [Testing Flutter apps](https://docs.flutter.dev/testing/overview)
 
-**Output**: The top 3 highest-scoring steps are shown on the home screen as `RecommendedAction` cards so the student can start immediately without deciding.
-
----
-
-## 6. How to Run
+## How to Run
 
 1. Get dependencies:
    ```bash
@@ -73,5 +94,11 @@ Instead of showing a long list of deadlines, the app calculates a priority score
 
 3. Run the app:
    ```bash
-   flutter run
+   flutter run -d macos
    ```
+   You can also use `flutter run -d chrome`, or open an iOS Simulator / Android Emulator and run `flutter run`.
+
+## Current Limitations
+
+- All data is stored in memory, so closing the app resets to the sample data.
+- Edit forms and a profile settings screen are not built yet.
