@@ -4,8 +4,9 @@ import '../model/assignment.dart';
 
 class AssignmentForm extends StatefulWidget {
   final String courseId;
+  final Assignment? assignment;
 
-  const AssignmentForm({super.key, required this.courseId});
+  const AssignmentForm({super.key, required this.courseId, this.assignment});
 
   @override
   State<AssignmentForm> createState() => _AssignmentFormState();
@@ -13,10 +14,20 @@ class AssignmentForm extends StatefulWidget {
 
 class _AssignmentFormState extends State<AssignmentForm> {
   final _formKey = GlobalKey<FormState>();
-  final titleController = TextEditingController();
-  AssignmentType selectedType = AssignmentType.homework;
+  late final TextEditingController titleController;
+  late AssignmentType selectedType;
   DateTime? dueDate;
   bool isClosing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    titleController = TextEditingController(
+      text: widget.assignment?.title ?? '',
+    );
+    selectedType = widget.assignment?.type ?? AssignmentType.homework;
+    dueDate = widget.assignment?.dueDate;
+  }
 
   @override
   void dispose() {
@@ -51,6 +62,14 @@ class _AssignmentFormState extends State<AssignmentForm> {
     if (isClosing) return;
     if (_formKey.currentState!.validate()) {
       isClosing = true;
+      final existing = widget.assignment;
+      if (existing != null) {
+        existing.title = titleController.text.trim();
+        existing.type = selectedType;
+        existing.dueDate = dueDate;
+        Navigator.pop(context, existing);
+        return;
+      }
       final assignment = Assignment(
         id: 'a_${DateTime.now().microsecondsSinceEpoch}',
         courseId: widget.courseId,
@@ -64,12 +83,15 @@ class _AssignmentFormState extends State<AssignmentForm> {
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.assignment != null;
     final dateText = dueDate == null
         ? 'No due date'
         : '${dueDate!.year}-${dueDate!.month.toString().padLeft(2, '0')}-${dueDate!.day.toString().padLeft(2, '0')}';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New assignment')),
+      appBar: AppBar(
+        title: Text(isEdit ? 'Edit assignment' : 'New assignment'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -102,7 +124,10 @@ class _AssignmentFormState extends State<AssignmentForm> {
                 children: [
                   Text('Due: $dateText'),
                   const SizedBox(width: 12),
-                  TextButton(onPressed: pickDate, child: const Text('Pick date')),
+                  TextButton(
+                    onPressed: pickDate,
+                    child: const Text('Pick date'),
+                  ),
                   if (dueDate != null)
                     TextButton(
                       onPressed: () {

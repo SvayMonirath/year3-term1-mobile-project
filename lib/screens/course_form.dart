@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../model/course.dart';
 
 class CourseForm extends StatefulWidget {
-  const CourseForm({super.key});
+  final Course? course;
+
+  const CourseForm({super.key, this.course});
 
   @override
   State<CourseForm> createState() => _CourseFormState();
@@ -11,9 +13,16 @@ class CourseForm extends StatefulWidget {
 
 class _CourseFormState extends State<CourseForm> {
   final _formKey = GlobalKey<FormState>();
-  final nameController = TextEditingController();
-  CourseColor selectedColor = CourseColor.blue;
+  late final TextEditingController nameController;
+  late CourseColor selectedColor;
   bool isClosing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    nameController = TextEditingController(text: widget.course?.name ?? '');
+    selectedColor = widget.course?.color ?? CourseColor.blue;
+  }
 
   @override
   void dispose() {
@@ -32,19 +41,27 @@ class _CourseFormState extends State<CourseForm> {
     if (isClosing) return;
     if (_formKey.currentState!.validate()) {
       isClosing = true;
-      final course = Course(
-        id: 'c_${DateTime.now().microsecondsSinceEpoch}',
-        name: nameController.text.trim(),
-        color: selectedColor,
-      );
+      final existing = widget.course;
+      final course = existing ??
+          Course(
+            id: 'c_${DateTime.now().microsecondsSinceEpoch}',
+            name: nameController.text.trim(),
+            color: selectedColor,
+          );
+      if (existing != null) {
+        existing.name = nameController.text.trim();
+        existing.color = selectedColor;
+      }
       Navigator.pop(context, course);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.course != null;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('New course')),
+      appBar: AppBar(title: Text(isEdit ? 'Edit course' : 'New course')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(

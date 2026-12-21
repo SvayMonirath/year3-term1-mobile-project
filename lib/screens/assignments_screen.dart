@@ -38,10 +38,61 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
     if (!mounted) return;
     if (newAssignment != null) {
       setState(() {
-        widget.course.addAssignment(newAssignment);
+        widget.studyService.createAssignmentForCourse(
+          courseId: widget.course.id,
+          assignmentId: newAssignment.id,
+          title: newAssignment.title,
+          dueDate: newAssignment.dueDate,
+          type: newAssignment.type,
+        );
       });
       widget.onChanged();
     }
+  }
+
+  Future<void> onEditAssignment(Assignment assignment) async {
+    final updated = await Navigator.push<Assignment>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AssignmentForm(
+          courseId: widget.course.id,
+          assignment: assignment,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() {});
+      widget.onChanged();
+    }
+  }
+
+  Future<void> onDeleteAssignment(Assignment assignment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete assignment?'),
+        content: Text('Delete "${assignment.title}" and its steps?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() {
+      widget.studyService.removeAssignmentFromCourse(
+        courseId: widget.course.id,
+        assignmentId: assignment.id,
+      );
+    });
+    widget.onChanged();
   }
 
   String formatDate(DateTime? date) {
@@ -102,6 +153,8 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                       final a = items[index];
                       final doneCount =
                           a.steps.where((s) => s.isCompleted).length;
+                      final isDone = a.isCompleted ||
+                          (a.steps.isNotEmpty && a.pendingSteps.isEmpty);
                       return Card(
                         margin: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -111,7 +164,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                           title: Text(
                             a.title,
                             style: TextStyle(
-                              decoration: a.isCompleted
+                              decoration: isDone
                                   ? TextDecoration.lineThrough
                                   : null,
                             ),
@@ -119,17 +172,18 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                           subtitle: Text(
                             '${a.type.name} | due ${formatDate(a.dueDate)} | $doneCount/${a.steps.length} steps',
                           ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () {
-                              setState(() {
-                                widget.studyService.removeAssignmentFromCourse(
-                                  courseId: widget.course.id,
-                                  assignmentId: a.id,
-                                );
-                              });
-                              widget.onChanged();
-                            },
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit),
+                                onPressed: () => onEditAssignment(a),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => onDeleteAssignment(a),
+                              ),
+                            ],
                           ),
                           onTap: () async {
                             await Navigator.push(

@@ -38,10 +38,45 @@ class CoursesScreen extends StatelessWidget {
       context,
       MaterialPageRoute(builder: (context) => const CourseForm()),
     );
+    if (!context.mounted) return;
     if (newCourse != null) {
       studyService.addCourse(newCourse);
       onChanged();
     }
+  }
+
+  Future<void> onEditCourse(BuildContext context, Course course) async {
+    final updated = await Navigator.push<Course>(
+      context,
+      MaterialPageRoute(builder: (context) => CourseForm(course: course)),
+    );
+    if (!context.mounted) return;
+    if (updated != null) {
+      onChanged();
+    }
+  }
+
+  Future<void> onDeleteCourse(BuildContext context, Course course) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete course?'),
+        content: Text('Delete "${course.name}" and its assignments?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || confirmed != true) return;
+    studyService.removeCourse(course.id);
+    onChanged();
   }
 
   @override
@@ -78,12 +113,18 @@ class CoursesScreen extends StatelessWidget {
                     subtitle: Text(
                       '${course.activeAssignments.length} active, ${course.totalPendingStepsCount} steps left',
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () {
-                        studyService.removeCourse(course.id);
-                        onChanged();
-                      },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit),
+                          onPressed: () => onEditCourse(context, course),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => onDeleteCourse(context, course),
+                        ),
+                      ],
                     ),
                     onTap: () {
                       Navigator.push(
