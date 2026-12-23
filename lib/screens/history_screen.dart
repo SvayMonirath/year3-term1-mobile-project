@@ -22,9 +22,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String? selectedCourseId;
 
   String formatDate(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final min = date.minute.toString().padLeft(2, '0');
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} $hour:$min';
+    final hour = date.hour < 10 ? '0${date.hour}' : '${date.hour}';
+    final min = date.minute < 10 ? '0${date.minute}' : '${date.minute}';
+    return '${date.day}/${date.month}/${date.year} $hour:$min';
   }
 
   String sessionOutcome(StudySession session) {
@@ -32,6 +32,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (session.reopened) return 'Reopened';
     if (session.endedEarly) return 'Ended early';
     return 'Saved';
+  }
+
+  Widget buildSessionCard(StudySession session) {
+    final course = widget.studyService.findCourseById(session.courseId);
+    final assignment = widget.studyService.findAssignmentById(
+      session.assignmentId,
+    );
+    return Card(
+      child: ListTile(
+        title: Text(
+          '${course?.name ?? 'Course'} - ${assignment?.title ?? 'Task'}',
+        ),
+        subtitle: Text(
+          '${formatDate(session.completedAt)} | ${sessionOutcome(session)}',
+        ),
+        trailing: Text('${session.minutesSpent} min'),
+      ),
+    );
   }
 
   @override
@@ -89,33 +107,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           const SizedBox(height: 8),
           if (sessions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No study sessions yet.'),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                selectedCourseId == null
+                    ? 'No study sessions yet.'
+                    : 'No sessions for this course.',
+              ),
             )
           else
-            for (final session in sessions)
-              Builder(
-                builder: (context) {
-                  final course = widget.studyService.findCourseById(
-                    session.courseId,
-                  );
-                  final assignment = widget.studyService.findAssignmentById(
-                    session.assignmentId,
-                  );
-                  return Card(
-                    child: ListTile(
-                      title: Text(
-                        '${course?.name ?? 'Course'} - ${assignment?.title ?? 'Task'}',
-                      ),
-                      subtitle: Text(
-                        '${formatDate(session.completedAt)} | ${sessionOutcome(session)}',
-                      ),
-                      trailing: Text('${session.minutesSpent} min'),
-                    ),
-                  );
-                },
-              ),
+            for (final session in sessions) buildSessionCard(session),
         ],
       ),
     );

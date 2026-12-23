@@ -76,6 +76,7 @@ class CoursesScreen extends StatelessWidget {
     );
     if (!context.mounted || confirmed != true) return;
     studyService.removeCourse(course.id);
+    focusService.removeSessionsForCourse(course.id);
     onChanged();
   }
 

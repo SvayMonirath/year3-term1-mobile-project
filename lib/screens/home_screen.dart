@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final now = DateTime.now();
     if (due != null) {
       final hours = due.difference(now).inHours;
-      if (hours <= 0 && hours >= -168) return 'Overdue or due today';
+      if (hours <= 0) return 'Overdue or due today';
       if (hours > 0 && hours <= 24) return 'Due within a day';
       if (hours > 24 && hours <= 72) return 'Due soon';
     }
@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
           const Text(
-            'Up next',
+            'Recommended',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),

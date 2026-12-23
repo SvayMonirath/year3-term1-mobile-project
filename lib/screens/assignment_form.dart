@@ -84,9 +84,10 @@ class _AssignmentFormState extends State<AssignmentForm> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.assignment != null;
-    final dateText = dueDate == null
-        ? 'No due date'
-        : '${dueDate!.year}-${dueDate!.month.toString().padLeft(2, '0')}-${dueDate!.day.toString().padLeft(2, '0')}';
+    String dateText = 'No due date';
+    if (dueDate != null) {
+      dateText = '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}';
+    }
 
     return Scaffold(
       appBar: AppBar(

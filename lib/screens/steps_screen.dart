@@ -63,7 +63,7 @@ class _StepsScreenState extends State<StepsScreen> {
     }
   }
 
-  Future<void> onDeleteStep(AssignmentStep step) async {
+  Future<bool> askDeleteStep(AssignmentStep step) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -81,18 +81,23 @@ class _StepsScreenState extends State<StepsScreen> {
         ],
       ),
     );
-    if (!mounted || confirmed != true) return;
+    return confirmed == true;
+  }
+
+  void deleteStep(AssignmentStep step) {
     setState(() {
       widget.studyService.removeStepFromAssignment(
         assignmentId: widget.assignment.id,
         stepId: step.id,
       );
-      if (widget.assignment.steps.isNotEmpty &&
-          widget.assignment.pendingSteps.isEmpty) {
-        widget.assignment.completeAll();
-      }
     });
     widget.onChanged();
+  }
+
+  Future<void> onDeleteStep(AssignmentStep step) async {
+    final confirmed = await askDeleteStep(step);
+    if (!mounted || !confirmed) return;
+    deleteStep(step);
   }
 
   void moveStep(int oldIndex, int newIndex) {
@@ -158,18 +163,36 @@ class _StepsScreenState extends State<StepsScreen> {
       ),
       body: steps.isEmpty
           ? const Center(child: Text('No steps yet. Tap + to add one.'))
-          : ListView.builder(
+          : ReorderableListView.builder(
+              buildDefaultDragHandles: false,
               itemCount: steps.length,
+              onReorderItem: moveStep,
               itemBuilder: (context, index) {
                 final step = steps[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
+                return ReorderableDelayedDragStartListener(
+                  key: ValueKey(step.id),
+                  index: index,
+                  child: Dismissible(
+                    key: ValueKey('dismiss_${step.id}'),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      color: Colors.red,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: const Icon(Icons.delete, color: Colors.white),
+                    ),
+                    confirmDismiss: (_) => askDeleteStep(step),
+                    onDismissed: (_) => deleteStep(step),
+                    child: Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: ListTile(
                         leading: Checkbox(
                           value: step.isCompleted,
                           onChanged: (value) {
@@ -187,37 +210,26 @@ class _StepsScreenState extends State<StepsScreen> {
                           ),
                         ),
                         subtitle: Text('${step.estimatedMinutes} min'),
-                        trailing: step.isCompleted
-                            ? null
-                            : IconButton(
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!step.isCompleted)
+                              IconButton(
                                 icon: const Icon(Icons.play_arrow),
                                 onPressed: () => startTimer(step),
                               ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          if (index > 0)
                             IconButton(
-                              icon: const Icon(Icons.arrow_upward),
-                              onPressed: () => moveStep(index, index - 1),
+                              icon: const Icon(Icons.edit),
+                              onPressed: () => onEditStep(step),
                             ),
-                          if (index < steps.length - 1)
                             IconButton(
-                              icon: const Icon(Icons.arrow_downward),
-                              onPressed: () => moveStep(index, index + 1),
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => onDeleteStep(step),
                             ),
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () => onEditStep(step),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => onDeleteStep(step),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 );
               },

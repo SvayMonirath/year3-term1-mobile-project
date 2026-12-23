@@ -68,7 +68,7 @@ The `Today` tab picks the first unfinished step from each of the top 3 scoring a
 
 Most of the UI uses widgets covered in weeks 1 to 12 (`StatelessWidget`, `StatefulWidget`, `setState`, `ListView.builder`, `Card`, `ListTile`, `CircleAvatar`, `Checkbox`, `Form`, `TextFormField`, `DropdownButtonFormField`, `Navigator.push`/`pop`, and `BottomNavigationBar`).
 
-We used three standard APIs that were not covered in the lesson `.dart` files:
+We used two standard APIs that were not covered in the lesson `.dart` files:
 
 - **`Timer.periodic` (`dart:async`)** in `lib/screens/timer_screen.dart`
   - Why: Updates the countdown text by 1 second while the timer is running and cancels cleanly in `dispose()`.
@@ -76,9 +76,12 @@ We used three standard APIs that were not covered in the lesson `.dart` files:
 - **`showDatePicker`** in `lib/screens/assignment_form.dart`
   - Why: Opens Flutter's built-in calendar dialog to pick an optional due date instead of parsing typed date strings.
   - Docs: [showDatePicker API reference](https://api.flutter.dev/flutter/material/showDatePicker.html)
-- **`testWidgets` (`flutter_test`)** in `test/ui_smoke_test.dart`
-  - Why: Runs an automated check for switching tabs, counting down the timer, marking a step done, and seeing it in `History`.
-  - Docs: [Testing Flutter apps](https://docs.flutter.dev/testing/overview)
+- **`ReorderableListView.builder` & `ReorderableDelayedDragStartListener`** in `lib/screens/steps_screen.dart`
+  - Why: Lets you press and hold a step to drag and reorder it without adding an external package.
+  - Docs: [ReorderableListView API reference](https://api.flutter.dev/flutter/material/ReorderableListView-class.html)
+- **`Dismissible`** in `lib/screens/steps_screen.dart`
+  - Why: Lets you swipe left on a step to delete it with a confirmation dialog.
+  - Docs: [Dismissible API reference](https://api.flutter.dev/flutter/widgets/Dismissible-class.html)
 
 ## How to Run
 

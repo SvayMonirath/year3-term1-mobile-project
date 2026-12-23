@@ -40,12 +40,32 @@ class _TimerScreenState extends State<TimerScreen> {
     final mins = widget.breakMinutes ?? widget.action.step.estimatedMinutes;
     totalSeconds = mins * 60;
     secondsLeft = totalSeconds;
+    startTimer();
   }
 
   @override
   void dispose() {
     timer?.cancel();
     super.dispose();
+  }
+
+  void startTimer() {
+    if (secondsLeft <= 0) return;
+    isRunning = true;
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (secondsLeft <= 1) {
+        timer?.cancel();
+        setState(() {
+          secondsLeft = 0;
+          isRunning = false;
+        });
+      } else {
+        setState(() {
+          secondsLeft--;
+        });
+      }
+    });
   }
 
   void toggleTimer() {
@@ -59,33 +79,22 @@ class _TimerScreenState extends State<TimerScreen> {
       setState(() {
         isRunning = true;
       });
-      timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
-        if (secondsLeft <= 1) {
-          timer?.cancel();
-          setState(() {
-            secondsLeft = 0;
-            isRunning = false;
-          });
-        } else {
-          setState(() {
-            secondsLeft--;
-          });
-        }
-      });
+      startTimer();
     }
   }
 
-  void adjustMinutes(int delta) {
+  void addMinutes(int minutes) {
     if (isClosing) return;
-    final change = delta * 60;
+    final change = minutes * 60;
     final nextLeft = secondsLeft + change;
     if (nextLeft < 60 || nextLeft > 480 * 60) return;
     setState(() {
       secondsLeft = nextLeft;
-      totalSeconds = totalSeconds + change < nextLeft
-          ? nextLeft
-          : totalSeconds + change;
+      if (totalSeconds + change < nextLeft) {
+        totalSeconds = nextLeft;
+      } else {
+        totalSeconds = totalSeconds + change;
+      }
     });
   }
 
@@ -97,16 +106,18 @@ class _TimerScreenState extends State<TimerScreen> {
     });
   }
 
-  int getElapsedSeconds() {
+  int getPassedSeconds() {
     final diff = totalSeconds - secondsLeft;
-    return diff < 0 ? 0 : diff;
+    if (diff < 0) return 0;
+    return diff;
   }
 
   int getSpentMinutes() {
-    final elapsedSeconds = getElapsedSeconds();
-    if (elapsedSeconds <= 0) return 1;
-    final mins = (elapsedSeconds / 60).ceil();
-    return mins < 1 ? 1 : mins;
+    final passedSeconds = getPassedSeconds();
+    if (passedSeconds <= 0) return 1;
+    final mins = (passedSeconds / 60).ceil();
+    if (mins < 1) return 1;
+    return mins;
   }
 
   void openResult(int mins, bool completedStep) {
@@ -161,14 +172,14 @@ class _TimerScreenState extends State<TimerScreen> {
       });
     }
     isDialogOpen = true;
-    final elapsed = getElapsedSeconds();
-    if (elapsed < 10) {
+    final passed = getPassedSeconds();
+    if (passed < 10) {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Stop timer?'),
           content: const Text(
-            'Under 10 seconds elapsed. Stop without saving?',
+            'Less than 10 seconds passed. Stop without saving?',
           ),
           actions: [
             TextButton(
@@ -241,87 +252,94 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   String formatTime(int seconds) {
-    final mins = (seconds ~/ 60).toString().padLeft(2, '0');
-    final secs = (seconds % 60).toString().padLeft(2, '0');
-    return '$mins:$secs';
+    final mins = seconds ~/ 60;
+    final secs = seconds % 60;
+    final minText = mins < 10 ? '0$mins' : '$mins';
+    final secText = secs < 10 ? '0$secs' : '$secs';
+    return '$minText:$secText';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(isBreak ? 'Break' : 'Timer')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(isBreak ? 'Take a short break' : widget.action.courseName),
-            if (!isBreak) ...[
-              const SizedBox(height: 4),
-              Text(widget.action.assignmentTitle),
-              const SizedBox(height: 8),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(isBreak ? 'Take a short break' : widget.action.courseName),
+              if (!isBreak) ...[
+                const SizedBox(height: 4),
+                Text(widget.action.assignmentTitle),
+                const SizedBox(height: 8),
+                Text(
+                  widget.action.step.title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              const SizedBox(height: 32),
               Text(
-                widget.action.step.title,
+                formatTime(secondsLeft),
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 64,
                   fontWeight: FontWeight.bold,
                 ),
-                textAlign: TextAlign.center,
               ),
-            ],
-            const SizedBox(height: 32),
-            Text(
-              formatTime(secondsLeft),
-              style: const TextStyle(fontSize: 64, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () => adjustMinutes(-5),
-                  child: const Text('-5 min'),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: () => adjustMinutes(5),
-                  child: const Text('+5 min'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: toggleTimer,
-                  child: Text(isRunning ? 'Pause' : 'Start'),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: resetTimer,
-                  child: const Text('Reset'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: markDone,
-                  child: Text(isBreak ? 'End break' : 'Done'),
-                ),
-                if (!isBreak) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => addMinutes(-5),
+                    child: const Text('-5 min'),
+                  ),
                   const SizedBox(width: 12),
                   TextButton(
-                    onPressed: onEndEarly,
-                    child: const Text('Save and stop'),
+                    onPressed: () => addMinutes(5),
+                    child: const Text('+5 min'),
                   ),
                 ],
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ElevatedButton(
+                    onPressed: toggleTimer,
+                    child: Text(isRunning ? 'Pause' : 'Start'),
+                  ),
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: resetTimer,
+                    child: const Text('Reset'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ElevatedButton(
+                    onPressed: markDone,
+                    child: Text(isBreak ? 'End break' : 'Done'),
+                  ),
+                  if (!isBreak) ...[
+                    const SizedBox(width: 12),
+                    TextButton(
+                      onPressed: onEndEarly,
+                      child: const Text('Save and stop'),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

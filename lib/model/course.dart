@@ -92,19 +92,6 @@ class Course {
     return count;
   }
 
-  // total finished steps across all homework in this class
-  int get totalCompletedStepsCount {
-    var count = 0;
-    for (final assignment in _assignments) {
-      for (final step in assignment.steps) {
-        if (step.isCompleted) {
-          count++;
-        }
-      }
-    }
-    return count;
-  }
-
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

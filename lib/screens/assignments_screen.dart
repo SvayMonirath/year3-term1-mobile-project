@@ -91,13 +91,14 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
         courseId: widget.course.id,
         assignmentId: assignment.id,
       );
+      widget.focusService.removeSessionsForAssignment(assignment.id);
     });
     widget.onChanged();
   }
 
   String formatDate(DateTime? date) {
     if (date == null) return 'no due date';
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   @override

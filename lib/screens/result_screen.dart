@@ -60,36 +60,42 @@ class _ResultScreenState extends State<ResultScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Session done')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              widget.completedStep ? 'Step completed' : 'Ended early',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(widget.action.step.title, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              '${widget.minutesSpent} min logged',
-              style: const TextStyle(fontSize: 18),
-            ),
-            const SizedBox(height: 28),
-            if (nextStep != null)
-              ElevatedButton(
-                onPressed: () => openNext(nextStep),
-                child: Text('Next: ${nextStep.step.title}'),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                widget.completedStep ? 'Step completed' : 'Ended early',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => openNext(widget.action, breakMinutes: breakMins),
-              child: Text('Take $breakMins min break'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(onPressed: goBack, child: const Text('Back')),
-          ],
+              const SizedBox(height: 8),
+              Text(widget.action.step.title, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(
+                '${widget.minutesSpent} min logged',
+                style: const TextStyle(fontSize: 18),
+              ),
+              const SizedBox(height: 28),
+              if (nextStep != null)
+                ElevatedButton(
+                  onPressed: () => openNext(nextStep),
+                  child: Text('Next: ${nextStep.step.title}'),
+                ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () =>
+                    openNext(widget.action, breakMinutes: breakMins),
+                child: Text('Take $breakMins min break'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: goBack, child: const Text('Back')),
+            ],
+          ),
         ),
       ),
     );
