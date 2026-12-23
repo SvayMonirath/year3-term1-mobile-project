@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../model/study_session.dart';
 import '../service/focus_service.dart';
 import '../service/study_service.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   final StudyService studyService;
   final FocusService focusService;
 
@@ -13,16 +14,51 @@ class HistoryScreen extends StatelessWidget {
     required this.focusService,
   });
 
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  String? selectedCourseId;
+
   String formatDate(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final min = date.minute.toString().padLeft(2, '0');
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} $hour:$min';
+    final hour = date.hour < 10 ? '0${date.hour}' : '${date.hour}';
+    final min = date.minute < 10 ? '0${date.minute}' : '${date.minute}';
+    return '${date.day}/${date.month}/${date.year} $hour:$min';
+  }
+
+  String sessionOutcome(StudySession session) {
+    if (session.completedStep) return 'Step completed';
+    if (session.reopened) return 'Reopened';
+    if (session.endedEarly) return 'Ended early';
+    return 'Saved';
+  }
+
+  Widget buildSessionCard(StudySession session) {
+    final course = widget.studyService.findCourseById(session.courseId);
+    final assignment = widget.studyService.findAssignmentById(
+      session.assignmentId,
+    );
+    return Card(
+      child: ListTile(
+        title: Text(
+          '${course?.name ?? 'Course'} - ${assignment?.title ?? 'Task'}',
+        ),
+        subtitle: Text(
+          '${formatDate(session.completedAt)} | ${sessionOutcome(session)}',
+        ),
+        trailing: Text('${session.minutesSpent} min'),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final sessions = focusService.sessions.reversed.toList();
-    final courses = studyService.courses;
+    final allSessions = widget.focusService.sessions.reversed.toList();
+    final sessions = selectedCourseId == null
+        ? allSessions
+        : allSessions.where((s) => s.courseId == selectedCourseId).toList();
+    final courses = widget.studyService.courses;
 
     return Scaffold(
       appBar: AppBar(title: const Text('History')),
@@ -36,45 +72,51 @@ class HistoryScreen extends StatelessWidget {
           const SizedBox(height: 8),
           for (final course in courses)
             Card(
+              color: selectedCourseId == course.id ? Colors.blue.shade50 : null,
               child: ListTile(
                 title: Text(course.name),
                 trailing: Text(
-                  '${focusService.getTotalStudyMinutesForCourse(course.id)} min',
+                  '${widget.focusService.getTotalStudyMinutesForCourse(course.id)} min',
                 ),
+                onTap: () {
+                  setState(() {
+                    selectedCourseId =
+                        selectedCourseId == course.id ? null : course.id;
+                  });
+                },
               ),
             ),
           const SizedBox(height: 16),
-          const Text(
-            'Recent sessions',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              const Text(
+                'Recent sessions',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const Spacer(),
+              if (selectedCourseId != null)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      selectedCourseId = null;
+                    });
+                  },
+                  child: const Text('Show all'),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           if (sessions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No study sessions yet.'),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                selectedCourseId == null
+                    ? 'No study sessions yet.'
+                    : 'No sessions for this course.',
+              ),
             )
           else
-            for (final session in sessions)
-              Builder(
-                builder: (context) {
-                  final course = studyService.findCourseById(session.courseId);
-                  final assignment = studyService.findAssignmentById(
-                    session.assignmentId,
-                  );
-                  return Card(
-                    child: ListTile(
-                      title: Text(
-                        '${course?.name ?? 'Course'} - ${assignment?.title ?? 'Task'}',
-                      ),
-                      subtitle: Text(
-                        '${formatDate(session.completedAt)}${session.endedEarly ? ' (ended early)' : ''}',
-                      ),
-                      trailing: Text('${session.minutesSpent} min'),
-                    ),
-                  );
-                },
-              ),
+            for (final session in sessions) buildSessionCard(session),
         ],
       ),
     );

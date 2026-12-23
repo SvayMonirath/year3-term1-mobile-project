@@ -12,6 +12,14 @@ class FocusService {
 
   List<StudySession> get sessions => List.unmodifiable(_sessions);
 
+  void removeSessionsForCourse(String courseId) {
+    _sessions.removeWhere((s) => s.courseId == courseId);
+  }
+
+  void removeSessionsForAssignment(String assignmentId) {
+    _sessions.removeWhere((s) => s.assignmentId == assignmentId);
+  }
+
   StudySession recordStudySession({
     required String id,
     required String courseId,
@@ -298,11 +306,6 @@ class FocusService {
     allActions.sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
 
     return allActions.take(limit).toList();
-  }
-
-  RecommendedAction? getTopRecommendedStep({DateTime? relativeNow}) {
-    final steps = getTopRecommendedSteps(limit: 1, relativeNow: relativeNow);
-    return steps.isNotEmpty ? steps.first : null;
   }
 
   /// Summarizes today's logged focus minutes, completed steps, and session count.

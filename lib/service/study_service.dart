@@ -49,23 +49,6 @@ class StudyService {
     }
   }
 
-  void updateCourse({
-    required String courseId,
-    String? name,
-    CourseColor? color,
-  }) {
-    final course = findCourseById(courseId);
-    if (course == null) {
-      throw ArgumentError('course not found');
-    }
-    if (name != null) {
-      course.name = name;
-    }
-    if (color != null) {
-      course.color = color;
-    }
-  }
-
   Assignment createAssignmentForCourse({
     required String courseId,
     required String assignmentId,
@@ -117,6 +100,7 @@ class StudyService {
     required String assignmentId,
     String? title,
     DateTime? dueDate,
+    bool clearDueDate = false,
     AssignmentType? type,
   }) {
     final assignment = findAssignmentById(assignmentId);
@@ -126,7 +110,9 @@ class StudyService {
     if (title != null) {
       assignment.title = title;
     }
-    if (dueDate != null) {
+    if (clearDueDate) {
+      assignment.dueDate = null;
+    } else if (dueDate != null) {
       assignment.dueDate = dueDate;
     }
     if (type != null) {
@@ -167,7 +153,13 @@ class StudyService {
     if (assignment == null) {
       throw ArgumentError('assignment not found');
     }
-    return assignment.removeStep(stepId);
+    final removed = assignment.removeStep(stepId);
+    if (removed &&
+        assignment.steps.isNotEmpty &&
+        assignment.pendingSteps.isEmpty) {
+      assignment.completeAll();
+    }
+    return removed;
   }
 
   void completeStep({required String assignmentId, required String stepId}) {

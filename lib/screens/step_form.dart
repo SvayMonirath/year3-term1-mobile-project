@@ -4,8 +4,9 @@ import '../model/assignment_step.dart';
 
 class StepForm extends StatefulWidget {
   final int defaultMinutes;
+  final AssignmentStep? step;
 
-  const StepForm({super.key, this.defaultMinutes = 25});
+  const StepForm({super.key, this.defaultMinutes = 25, this.step});
 
   @override
   State<StepForm> createState() => _StepFormState();
@@ -13,15 +14,16 @@ class StepForm extends StatefulWidget {
 
 class _StepFormState extends State<StepForm> {
   final _formKey = GlobalKey<FormState>();
-  final titleController = TextEditingController();
+  late final TextEditingController titleController;
   late final TextEditingController minutesController;
   bool isClosing = false;
 
   @override
   void initState() {
     super.initState();
+    titleController = TextEditingController(text: widget.step?.title ?? '');
     minutesController = TextEditingController(
-      text: widget.defaultMinutes.toString(),
+      text: (widget.step?.estimatedMinutes ?? widget.defaultMinutes).toString(),
     );
   }
 
@@ -54,6 +56,13 @@ class _StepFormState extends State<StepForm> {
     if (isClosing) return;
     if (_formKey.currentState!.validate()) {
       isClosing = true;
+      final existing = widget.step;
+      if (existing != null) {
+        existing.title = titleController.text.trim();
+        existing.estimatedMinutes = int.parse(minutesController.text);
+        Navigator.pop(context, existing);
+        return;
+      }
       final step = AssignmentStep(
         id: 's_${DateTime.now().microsecondsSinceEpoch}',
         title: titleController.text.trim(),
@@ -65,8 +74,10 @@ class _StepFormState extends State<StepForm> {
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.step != null;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('New step')),
+      appBar: AppBar(title: Text(isEdit ? 'Edit step' : 'New step')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(

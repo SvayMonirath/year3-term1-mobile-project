@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile_project/model/assignment.dart';
 import 'package:mobile_project/model/course.dart';
 import 'package:mobile_project/service/study_service.dart';
 import 'package:mobile_project/service/focus_service.dart';
@@ -398,6 +397,39 @@ void main() {
         relativeNow: now,
       );
       expect(byDue.items.map((a) => a.id).toList(), equals(['a_hard']));
+    });
+
+    test('removes sessions when a course or assignment is deleted', () {
+      studyService.createAssignmentForCourse(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        title: 'HW 1',
+      );
+      studyService.addStepToAssignment(
+        assignmentId: 'a1',
+        stepId: 's1',
+        title: 'Read',
+      );
+      focusService.recordStudySession(
+        id: 'ses1',
+        courseId: 'c1',
+        assignmentId: 'a1',
+        stepId: 's1',
+        minutesSpent: 15,
+      );
+
+      focusService.removeSessionsForAssignment('a1');
+      expect(focusService.sessions, isEmpty);
+
+      focusService.recordStudySession(
+        id: 'ses2',
+        courseId: 'c1',
+        assignmentId: 'a1',
+        stepId: 's1',
+        minutesSpent: 20,
+      );
+      focusService.removeSessionsForCourse('c1');
+      expect(focusService.sessions, isEmpty);
     });
   });
 }

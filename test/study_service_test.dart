@@ -162,5 +162,35 @@ void main() {
       expect(service.profile.stepDurationMinutes, equals(30));
       expect(service.profile.breakDurationMinutes, equals(10));
     });
+
+    test('clears due date and auto-completes when deleting last pending step', () {
+      final a = service.createAssignmentForCourse(
+        courseId: 'c1',
+        assignmentId: 'a_clear',
+        title: 'HW 1',
+        dueDate: DateTime(2026, 12, 25),
+      );
+      service.updateAssignment(assignmentId: 'a_clear', clearDueDate: true);
+      expect(a.dueDate, isNull);
+
+      service.addStepToAssignment(
+        assignmentId: 'a_clear',
+        stepId: 's_clear_1',
+        title: 'Step 1',
+      );
+      service.addStepToAssignment(
+        assignmentId: 'a_clear',
+        stepId: 's_clear_2',
+        title: 'Step 2',
+      );
+      service.completeStep(assignmentId: 'a_clear', stepId: 's_clear_1');
+      expect(a.isCompleted, isFalse);
+
+      service.removeStepFromAssignment(
+        assignmentId: 'a_clear',
+        stepId: 's_clear_2',
+      );
+      expect(a.isCompleted, isTrue);
+    });
   });
 }
