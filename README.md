@@ -26,16 +26,16 @@ lib/
     study_service.dart      # manages courses, assignments, steps, workload
     focus_service.dart      # logs sessions, streaks, today wins, ranking
     recommended_action.dart # combines a step with its assignment and score
-  screens/
-    home_screen.dart        # Today, Courses, History tabs
-    courses_screen.dart     # list and delete courses
-    course_form.dart        # add a course
-    assignments_screen.dart # list, sort, and delete assignments
-    assignment_form.dart    # add an assignment with optional due date
-    steps_screen.dart       # list, check off, delete, and start a step
-    step_form.dart          # add a step with minutes
-    timer_screen.dart       # plain countdown timer (Start/Pause, Reset, Done)
-    history_screen.dart     # total minutes by course and recent sessions
+  ui/
+    widgets/                # reusable UI widgets
+    screens/
+      home_screen.dart      # Today and navigation
+      history_screen.dart   # study history
+      profile_screen.dart   # study settings
+      courses/              # course list and form
+      assignments/          # assignment list and form
+      assignment_steps/     # step list and form
+      study_session/        # timer and session result
 ```
 
 ## Screens (MVP)
@@ -70,16 +70,16 @@ Most of the UI uses widgets covered in weeks 1 to 12 (`StatelessWidget`, `Statef
 
 We used two standard APIs that were not covered in the lesson `.dart` files:
 
-- **`Timer.periodic` (`dart:async`)** in `lib/screens/timer_screen.dart`
+- **`Timer.periodic` (`dart:async`)** in `lib/ui/screens/study_session/timer_screen.dart`
   - Why: Updates the countdown text by 1 second while the timer is running and cancels cleanly in `dispose()`.
   - Docs: [Timer.periodic API reference](https://api.dart.dev/dart-async/Timer/Timer.periodic.html)
-- **`showDatePicker`** in `lib/screens/assignment_form.dart`
+- **`showDatePicker`** in `lib/ui/screens/assignments/assignment_form.dart`
   - Why: Opens Flutter's built-in calendar dialog to pick an optional due date instead of parsing typed date strings.
   - Docs: [showDatePicker API reference](https://api.flutter.dev/flutter/material/showDatePicker.html)
-- **`ReorderableListView.builder` & `ReorderableDelayedDragStartListener`** in `lib/screens/steps_screen.dart`
+- **`ReorderableListView.builder` & `ReorderableDelayedDragStartListener`** in `lib/ui/screens/assignment_steps/assignment_steps_screen.dart`
   - Why: Lets you press and hold a step to drag and reorder it without adding an external package.
   - Docs: [ReorderableListView API reference](https://api.flutter.dev/flutter/material/ReorderableListView-class.html)
-- **`Dismissible`** in `lib/screens/steps_screen.dart`
+- **`Dismissible`** in `lib/ui/screens/assignment_steps/assignment_steps_screen.dart`
   - Why: Lets you swipe left on a step to delete it with a confirmation dialog.
   - Docs: [Dismissible API reference](https://api.flutter.dev/flutter/widgets/Dismissible-class.html)
 

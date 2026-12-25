@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../model/study_session.dart';
-import '../service/focus_service.dart';
-import '../service/study_service.dart';
+import '../../model/study_session.dart';
+import '../../service/focus_service.dart';
+import '../../service/study_service.dart';
 
 class HistoryScreen extends StatefulWidget {
   final StudyService studyService;

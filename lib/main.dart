@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'ui/screens/home_screen.dart';
 import 'service/focus_service.dart';
 import 'service/study_service.dart';
 

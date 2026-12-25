@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../service/focus_service.dart';
-import '../service/recommended_action.dart';
+import '../../../service/focus_service.dart';
+import '../../../service/recommended_action.dart';
 import 'timer_screen.dart';
 
 class ResultScreen extends StatefulWidget {

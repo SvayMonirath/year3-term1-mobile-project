@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../model/assignment.dart';
-import '../model/course.dart';
-import '../service/focus_service.dart';
-import '../service/study_service.dart';
+import '../../widgets/delete_dialog.dart';
+import '../../widgets/edit_delete_buttons.dart';
+
+import '../../../model/assignment.dart';
+import '../../../model/course.dart';
+import '../../../service/focus_service.dart';
+import '../../../service/study_service.dart';
 import 'assignment_form.dart';
-import 'steps_screen.dart';
+import '../assignment_steps/assignment_steps_screen.dart';
 
 class AssignmentsScreen extends StatefulWidget {
   final Course course;
@@ -70,19 +73,9 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   Future<void> onDeleteAssignment(Assignment assignment) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete assignment?'),
-        content: Text('Delete "${assignment.title}" and its steps?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
+      builder: (context) => DeleteDialog(
+        title: 'Delete assignment?',
+        message: 'Delete "${assignment.title}" and its steps?',
       ),
     );
     if (!mounted || confirmed != true) return;
@@ -173,24 +166,15 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                           subtitle: Text(
                             '${a.type.name} | due ${formatDate(a.dueDate)} | $doneCount/${a.steps.length} steps',
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit),
-                                onPressed: () => onEditAssignment(a),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => onDeleteAssignment(a),
-                              ),
-                            ],
+                          trailing: EditDeleteButtons(
+                            onEdit: () => onEditAssignment(a),
+                            onDelete: () => onDeleteAssignment(a),
                           ),
                           onTap: () async {
                             await Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => StepsScreen(
+                                builder: (context) => AssignmentStepsScreen(
                                   course: widget.course,
                                   assignment: a,
                                   studyService: widget.studyService,

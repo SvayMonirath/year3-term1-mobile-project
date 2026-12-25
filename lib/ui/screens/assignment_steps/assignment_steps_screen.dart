@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../model/assignment.dart';
-import '../model/assignment_step.dart';
-import '../model/course.dart';
-import '../service/focus_service.dart';
-import '../service/recommended_action.dart';
-import '../service/study_service.dart';
-import 'step_form.dart';
-import 'timer_screen.dart';
+import '../../widgets/delete_dialog.dart';
+import '../../widgets/edit_delete_buttons.dart';
 
-class StepsScreen extends StatefulWidget {
+import '../../../model/assignment.dart';
+import '../../../model/assignment_step.dart';
+import '../../../model/course.dart';
+import '../../../service/focus_service.dart';
+import '../../../service/recommended_action.dart';
+import '../../../service/study_service.dart';
+import 'assignment_step_form.dart';
+import '../study_session/timer_screen.dart';
+
+class AssignmentStepsScreen extends StatefulWidget {
   final Course course;
   final Assignment assignment;
   final StudyService studyService;
   final FocusService focusService;
   final VoidCallback onChanged;
 
-  const StepsScreen({
+  const AssignmentStepsScreen({
     super.key,
     required this.course,
     required this.assignment,
@@ -26,15 +29,15 @@ class StepsScreen extends StatefulWidget {
   });
 
   @override
-  State<StepsScreen> createState() => _StepsScreenState();
+  State<AssignmentStepsScreen> createState() => _AssignmentStepsScreenState();
 }
 
-class _StepsScreenState extends State<StepsScreen> {
+class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
   Future<void> onAddStep() async {
     final newStep = await Navigator.push<AssignmentStep>(
       context,
       MaterialPageRoute(
-        builder: (context) => StepForm(
+        builder: (context) => AssignmentStepForm(
           defaultMinutes: widget.studyService.profile.stepDurationMinutes,
         ),
       ),
@@ -54,7 +57,7 @@ class _StepsScreenState extends State<StepsScreen> {
   Future<void> onEditStep(AssignmentStep step) async {
     final updated = await Navigator.push<AssignmentStep>(
       context,
-      MaterialPageRoute(builder: (context) => StepForm(step: step)),
+      MaterialPageRoute(builder: (context) => AssignmentStepForm(step: step)),
     );
     if (!mounted) return;
     if (updated != null) {
@@ -66,19 +69,9 @@ class _StepsScreenState extends State<StepsScreen> {
   Future<bool> askDeleteStep(AssignmentStep step) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete step?'),
-        content: Text('Delete "${step.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
+      builder: (context) => DeleteDialog(
+        title: 'Delete step?',
+        message: 'Delete "${step.title}"?',
       ),
     );
     return confirmed == true;
@@ -218,13 +211,9 @@ class _StepsScreenState extends State<StepsScreen> {
                                 icon: const Icon(Icons.play_arrow),
                                 onPressed: () => startTimer(step),
                               ),
-                            IconButton(
-                              icon: const Icon(Icons.edit),
-                              onPressed: () => onEditStep(step),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => onDeleteStep(step),
+                            EditDeleteButtons(
+                              onEdit: () => onEditStep(step),
+                              onDelete: () => onDeleteStep(step),
                             ),
                           ],
                         ),

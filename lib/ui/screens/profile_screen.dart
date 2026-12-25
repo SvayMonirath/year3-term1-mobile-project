@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../service/study_service.dart';
+import '../widgets/form_buttons.dart';
+
+import '../../service/study_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final StudyService studyService;
@@ -126,17 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 validator: (v) => validateRange(v, 1, 60),
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ],
-              ),
+              FormButtons(onSave: onSave),
             ],
           ),
         ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../model/assignment.dart';
+import '../../widgets/form_buttons.dart';
+
+import '../../../model/assignment.dart';
 
 class AssignmentForm extends StatefulWidget {
   final String courseId;
@@ -141,17 +143,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                 ],
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ],
-              ),
+              FormButtons(onSave: onSave),
             ],
           ),
         ),

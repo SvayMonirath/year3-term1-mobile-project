@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../service/focus_service.dart';
-import '../service/recommended_action.dart';
+import '../../../service/focus_service.dart';
+import '../../../service/recommended_action.dart';
 import 'result_screen.dart';
 
 class TimerScreen extends StatefulWidget {

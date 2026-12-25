@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../model/assignment.dart';
-import '../model/course.dart';
-import '../service/focus_service.dart';
-import '../service/recommended_action.dart';
-import '../service/study_service.dart';
-import 'assignment_form.dart';
-import 'course_form.dart';
-import 'courses_screen.dart';
+import '../../model/assignment.dart';
+import '../../model/course.dart';
+import '../../service/focus_service.dart';
+import '../../service/recommended_action.dart';
+import '../../service/study_service.dart';
+import 'assignments/assignment_form.dart';
+import 'courses/course_form.dart';
+import 'courses/courses_screen.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
-import 'timer_screen.dart';
+import 'study_session/timer_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final StudyService studyService;

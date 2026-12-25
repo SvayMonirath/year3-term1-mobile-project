@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../model/assignment_step.dart';
+import '../../widgets/form_buttons.dart';
 
-class StepForm extends StatefulWidget {
+import '../../../model/assignment_step.dart';
+
+class AssignmentStepForm extends StatefulWidget {
   final int defaultMinutes;
   final AssignmentStep? step;
 
-  const StepForm({super.key, this.defaultMinutes = 25, this.step});
+  const AssignmentStepForm({super.key, this.defaultMinutes = 25, this.step});
 
   @override
-  State<StepForm> createState() => _StepFormState();
+  State<AssignmentStepForm> createState() => _AssignmentStepFormState();
 }
 
-class _StepFormState extends State<StepForm> {
+class _AssignmentStepFormState extends State<AssignmentStepForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController titleController;
   late final TextEditingController minutesController;
@@ -98,17 +100,7 @@ class _StepFormState extends State<StepForm> {
                 validator: validateMinutes,
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ],
-              ),
+              FormButtons(onSave: onSave),
             ],
           ),
         ),

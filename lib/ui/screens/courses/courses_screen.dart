@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../model/course.dart';
-import '../service/focus_service.dart';
-import '../service/study_service.dart';
-import 'assignments_screen.dart';
+import '../../widgets/delete_dialog.dart';
+import '../../widgets/edit_delete_buttons.dart';
+
+import '../../../model/course.dart';
+import '../../../service/focus_service.dart';
+import '../../../service/study_service.dart';
+import '../assignments/assignments_screen.dart';
 import 'course_form.dart';
 
 Color getCourseColor(CourseColor color) {
@@ -59,19 +62,9 @@ class CoursesScreen extends StatelessWidget {
   Future<void> onDeleteCourse(BuildContext context, Course course) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete course?'),
-        content: Text('Delete "${course.name}" and its assignments?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
+      builder: (context) => DeleteDialog(
+        title: 'Delete course?',
+        message: 'Delete "${course.name}" and its assignments?',
       ),
     );
     if (!context.mounted || confirmed != true) return;
@@ -114,18 +107,9 @@ class CoursesScreen extends StatelessWidget {
                     subtitle: Text(
                       '${course.activeAssignments.length} active, ${course.totalPendingStepsCount} steps left',
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          onPressed: () => onEditCourse(context, course),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => onDeleteCourse(context, course),
-                        ),
-                      ],
+                    trailing: EditDeleteButtons(
+                      onEdit: () => onEditCourse(context, course),
+                      onDelete: () => onDeleteCourse(context, course),
                     ),
                     onTap: () {
                       Navigator.push(

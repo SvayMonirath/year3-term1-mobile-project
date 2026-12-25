@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../model/course.dart';
+import '../../widgets/form_buttons.dart';
+
+import '../../../model/course.dart';
 
 class CourseForm extends StatefulWidget {
   final Course? course;
@@ -90,17 +92,7 @@ class _CourseFormState extends State<CourseForm> {
                 },
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ],
-              ),
+              FormButtons(onSave: onSave),
             ],
           ),
         ),
