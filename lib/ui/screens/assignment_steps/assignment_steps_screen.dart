@@ -41,7 +41,6 @@ class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
         ),
       ),
     );
-    if (!mounted) return;
     if (newStep != null) {
       setState(() {
         if (widget.assignment.isCompleted) {
@@ -58,7 +57,6 @@ class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
       context,
       MaterialPageRoute(builder: (context) => AssignmentStepForm(step: step)),
     );
-    if (!mounted) return;
     if (updated != null) {
       setState(() {});
       widget.onChanged();
@@ -88,7 +86,7 @@ class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
 
   Future<void> onDeleteStep(AssignmentStep step) async {
     final confirmed = await askDeleteStep(step);
-    if (!mounted || !confirmed) return;
+    if (!confirmed) return;
     deleteStep(step);
   }
 
@@ -140,13 +138,12 @@ class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
           focusService: widget.focusService,
           action: action,
           onChanged: () {
-            if (mounted) setState(() {});
+            setState(() {});
             widget.onChanged();
           },
         ),
       ),
     );
-    if (!mounted) return;
     setState(() {});
   }
 
@@ -345,20 +342,12 @@ class _AssignmentStepsScreenState extends State<AssignmentStepsScreen> {
   }
 }
 
-class _AssignmentNotes extends StatefulWidget {
+class _AssignmentNotes extends StatelessWidget {
   const _AssignmentNotes({required this.notes});
   final String notes;
 
   @override
-  State<_AssignmentNotes> createState() => _AssignmentNotesState();
-}
-
-class _AssignmentNotesState extends State<_AssignmentNotes> {
-  bool expanded = false;
-
-  @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium;
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -366,38 +355,16 @@ class _AssignmentNotesState extends State<_AssignmentNotes> {
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final painter = TextPainter(
-              text: TextSpan(text: widget.notes, style: style),
-              maxLines: 4,
-              textDirection: Directionality.of(context),
-              textScaler: MediaQuery.textScalerOf(context),
-            )..layout(maxWidth: constraints.maxWidth);
-            final hasMore = painter.didExceedMaxLines;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Notes',
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.notes,
-                  style: style,
-                  maxLines: expanded ? null : 4,
-                  overflow: expanded ? null : TextOverflow.ellipsis,
-                ),
-                if (hasMore)
-                  TextButton(
-                    onPressed: () => setState(() => expanded = !expanded),
-                    child: Text(expanded ? 'Show less' : 'Show more'),
-                  ),
-              ],
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Notes',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text(notes),
+          ],
         ),
       ),
     );
