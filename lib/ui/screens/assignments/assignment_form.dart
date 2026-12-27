@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/form_buttons.dart';
 
 import '../../../model/assignment.dart';
+import '../../widgets/deadline_text.dart';
 
 class AssignmentForm extends StatefulWidget {
   final String courseId;
@@ -63,7 +64,6 @@ class _AssignmentFormState extends State<AssignmentForm> {
       firstDate: selectedDay.isBefore(earliest) ? selectedDay : earliest,
       lastDate: selectedDay.isAfter(latest) ? selectedDay : latest,
     );
-    if (!mounted) return;
     if (picked != null) {
       setState(() {
         final previous = dueDate;
@@ -87,7 +87,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
       context: context,
       initialTime: hasDueTime ? TimeOfDay.fromDateTime(date) : TimeOfDay.now(),
     );
-    if (!mounted || picked == null) return;
+    if (picked == null) return;
     setState(() {
       dueDate = DateTime(
         date.year,
@@ -131,13 +131,9 @@ class _AssignmentFormState extends State<AssignmentForm> {
     final isEdit = widget.assignment != null;
     String dateText = 'No due date';
     if (dueDate != null) {
-      final localizations = MaterialLocalizations.of(context);
-      dateText = dueDate!.year == DateTime.now().year
-          ? localizations.formatMediumDate(dueDate!)
-          : localizations.formatShortDate(dueDate!);
+      dateText = formatSimpleDate(dueDate!);
       if (hasDueTime) {
-        dateText =
-            '$dateText at ${TimeOfDay.fromDateTime(dueDate!).format(context).replaceAll(' ', '\u00a0')}';
+        dateText = '$dateText at ${TimeOfDay.fromDateTime(dueDate!).format(context)}';
       }
     }
 
