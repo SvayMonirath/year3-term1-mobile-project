@@ -82,11 +82,6 @@ class FocusService {
     return session;
   }
 
-  // total study minutes for this course
-  int getTotalStudyMinutesForCourse(String courseId) {
-    return getTotalStudySecondsForCourse(courseId) ~/ 60;
-  }
-
   int getTotalStudySecondsForCourse(String courseId) {
     var total = 0;
     for (final session in _sessions) {
@@ -114,85 +109,6 @@ class FocusService {
       }
     }
     return total ~/ 60;
-  }
-
-  // progress towards daily goal (e.g. 0.5 = 50%)
-  double getDailyGoalProgress(DateTime date) {
-    final goal = studyService.profile.dailyStudyGoalMinutes;
-    if (goal == 0) return 1.0;
-    return getDailyStudyMinutes(date) / goal;
-  }
-
-  // check if daily goal is reached
-  bool isDailyGoalMet(DateTime date) {
-    return getDailyStudyMinutes(date) >=
-        studyService.profile.dailyStudyGoalMinutes;
-  }
-
-  // count days in a row studied
-  int getCurrentStudyStreakDays({DateTime? relativeNow}) {
-    if (_sessions.isEmpty) return 0;
-
-    final uniqueDays = <DateTime>{};
-    for (final session in _sessions) {
-      if (session.secondsSpent > 0) {
-        final date = session.completedAt;
-        uniqueDays.add(DateTime(date.year, date.month, date.day));
-      }
-    }
-
-    final now = relativeNow ?? DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    var streak = 0;
-    DateTime checkDate;
-
-    if (uniqueDays.contains(today)) {
-      streak = 1;
-      checkDate = DateTime(today.year, today.month, today.day - 1);
-    } else {
-      final yesterday = DateTime(today.year, today.month, today.day - 1);
-      if (!uniqueDays.contains(yesterday)) {
-        return 0;
-      }
-      streak = 1;
-      checkDate = DateTime(yesterday.year, yesterday.month, yesterday.day - 1);
-    }
-
-    while (uniqueDays.contains(checkDate)) {
-      streak++;
-      checkDate = DateTime(checkDate.year, checkDate.month, checkDate.day - 1);
-    }
-
-    return streak;
-  }
-
-  // longest streak ever
-  int getLongestStudyStreakDays() {
-    if (_sessions.isEmpty) return 0;
-
-    final uniqueDays = <DateTime>{};
-    for (final session in _sessions) {
-      if (session.secondsSpent > 0) {
-        final date = session.completedAt;
-        uniqueDays.add(DateTime(date.year, date.month, date.day));
-      }
-    }
-    var longest = 0;
-    for (final day in uniqueDays) {
-      final previousDay = DateTime(day.year, day.month, day.day - 1);
-      if (uniqueDays.contains(previousDay)) continue;
-
-      var current = 0;
-      var checkDay = day;
-      while (uniqueDays.contains(checkDay)) {
-        current++;
-        checkDay = DateTime(checkDay.year, checkDay.month, checkDay.day + 1);
-      }
-      if (current > longest) longest = current;
-    }
-
-    return longest;
   }
 
   // was this worked on today
@@ -341,43 +257,34 @@ class FocusService {
 
   TodayWins getTodayWins({DateTime? relativeNow}) {
     final now = relativeNow ?? DateTime.now();
-    int minutes = 0;
-    int stepsDone = 0;
-    int sessionsCount = 0;
-    final completedSteps = <StudySession>[];
+    var totalSeconds = 0;
+    var sessionsCount = 0;
+    final stepDoneToday = <String, bool>{};
+
     for (final session in _sessions) {
       final date = session.completedAt;
-      if (date.year == now.year &&
+      final isToday =
+          date.year == now.year &&
           date.month == now.month &&
-          date.day == now.day) {
-        sessionsCount++;
-        minutes += session.secondsSpent;
-        if (session.completedStep && !session.reopened) {
-          var alreadyAdded = false;
-          for (final completed in completedSteps) {
-            if (completed.assignmentId == session.assignmentId &&
-                completed.stepId == session.stepId) {
-              alreadyAdded = true;
-              break;
-            }
-          }
-          if (!alreadyAdded) completedSteps.add(session);
-        }
+          date.day == now.day;
+      if (!isToday) continue;
+
+      sessionsCount++;
+      totalSeconds += session.secondsSpent;
+
+      if (session.completedStep || session.reopened) {
+        final key = '${session.assignmentId}:${session.stepId}';
+        stepDoneToday[key] = session.completedStep;
       }
     }
-    for (final completed in completedSteps) {
-      for (var i = _sessions.length - 1; i >= 0; i--) {
-        final session = _sessions[i];
-        if (session.assignmentId == completed.assignmentId &&
-            session.stepId == completed.stepId &&
-            (session.completedStep || session.reopened)) {
-          if (session.completedStep) stepsDone++;
-          break;
-        }
-      }
+
+    var stepsDone = 0;
+    for (final done in stepDoneToday.values) {
+      if (done) stepsDone++;
     }
+
     return TodayWins(
-      minutes: minutes ~/ 60,
+      minutes: totalSeconds ~/ 60,
       stepsDone: stepsDone,
       sessionsCount: sessionsCount,
     );
@@ -510,11 +417,18 @@ class FocusService {
           entry.assignment.dueDate == null) {
         continue;
       }
-      var index = 0;
-      while (index < sorted.length && !comesBefore(entry, sorted[index])) {
-        index++;
-      }
-      sorted.insert(index, entry);
+      sorted.add(entry);
+    }
+
+    if (filter != AssignmentFilter.all) {
+      sorted.sort((first, second) {
+        if (first.isDone != second.isDone) {
+          return first.isDone ? 1 : -1;
+        }
+        if (comesBefore(first, second)) return -1;
+        if (comesBefore(second, first)) return 1;
+        return 0;
+      });
     }
     final assignments = <Assignment>[];
     for (final entry in sorted) {
