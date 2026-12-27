@@ -1,16 +1,14 @@
 import 'assignment_step.dart';
 
-enum AssignmentType {
-  homework,
-  project,
-  exam,
-}
+enum AssignmentType { homework, project, exam }
 
 class Assignment {
   final String _id;
   final String _courseId;
   String _title;
-  DateTime? dueDate;
+  String notes;
+  DateTime? _dueDate;
+  bool _hasDueTime;
   AssignmentType type;
   bool _isCompleted;
   final List<AssignmentStep> _steps;
@@ -19,14 +17,21 @@ class Assignment {
     required String id,
     required String courseId,
     required String title,
-    this.dueDate,
+    this.notes = '',
+    DateTime? dueDate,
+    bool? hasDueTime,
     this.type = AssignmentType.homework,
     this._isCompleted = false,
     List<AssignmentStep>? steps,
-  }) : _id = id.trim(),
+  }) : _dueDate = dueDate,
+       _hasDueTime = hasDueTime ?? _inferDueTime(dueDate),
+       _id = id.trim(),
        _courseId = courseId.trim(),
        _title = title.trim(),
        _steps = steps != null ? List<AssignmentStep>.from(steps) : [] {
+    if (_dueDate == null && _hasDueTime) {
+      throw ArgumentError('a due time requires a due date');
+    }
     if (_id.isEmpty) {
       throw ArgumentError('assignment id cannot be empty');
     }
@@ -45,8 +50,37 @@ class Assignment {
 
   List<AssignmentStep> get steps => List.unmodifiable(_steps);
 
+  static bool _inferDueTime(DateTime? value) =>
+      value != null &&
+      (value.hour != 0 ||
+          value.minute != 0 ||
+          value.second != 0 ||
+          value.millisecond != 0 ||
+          value.microsecond != 0);
+
+  DateTime? get dueDate => _dueDate;
+  bool get hasDueTime => _hasDueTime;
+
+  set dueDate(DateTime? value) =>
+      setDeadline(value, hasTime: _inferDueTime(value));
+
+  void setDeadline(DateTime? value, {required bool hasTime}) {
+    if (value == null && hasTime) {
+      throw ArgumentError('a due time requires a due date');
+    }
+    _dueDate = value;
+    _hasDueTime = hasTime;
+  }
+
+  DateTime? get deadline {
+    final due = _dueDate;
+    if (due == null) return null;
+    if (!_hasDueTime) return DateTime(due.year, due.month, due.day + 1);
+    return due;
+  }
+
   bool get isOverdue =>
-      !_isCompleted && dueDate != null && DateTime.now().isAfter(dueDate!);
+      !_isCompleted && deadline != null && !DateTime.now().isBefore(deadline!);
 
   set title(String newTitle) {
     final cleaned = newTitle.trim();
@@ -91,12 +125,19 @@ class Assignment {
     if (_steps.isEmpty) {
       return _isCompleted ? 1.0 : 0.0;
     }
-    final completedCount = _steps.where((s) => s.isCompleted).length;
+    var completedCount = 0;
+    for (final step in _steps) {
+      if (step.isCompleted) completedCount++;
+    }
     return completedCount / _steps.length;
   }
 
   List<AssignmentStep> get pendingSteps {
-    return _steps.where((s) => !s.isCompleted).toList();
+    final pending = <AssignmentStep>[];
+    for (final step in _steps) {
+      if (!step.isCompleted) pending.add(step);
+    }
+    return pending;
   }
 
   int get remainingMinutes {

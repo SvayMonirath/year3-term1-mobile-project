@@ -1,9 +1,17 @@
+String formatStudyTime(int seconds) {
+  final minutes = seconds ~/ 60;
+  final remainingSeconds = seconds % 60;
+  if (remainingSeconds == 0) return '$minutes min';
+  if (minutes == 0) return '$remainingSeconds sec';
+  return '$minutes min $remainingSeconds sec';
+}
+
 class StudySession {
   final String _id;
   final String _courseId;
   final String _assignmentId;
   final String _stepId;
-  final int _minutesSpent;
+  final int secondsSpent;
   final DateTime _completedAt;
   bool completedStep;
   bool endedEarly;
@@ -14,12 +22,14 @@ class StudySession {
     required String courseId,
     required String assignmentId,
     required String stepId,
-    required this._minutesSpent,
+    required int minutesSpent,
+    int? secondsSpent,
     DateTime? completedAt,
     this.completedStep = false,
     this.endedEarly = false,
     this.reopened = false,
-  }) : _id = id.trim(),
+  }) : secondsSpent = secondsSpent ?? minutesSpent * 60,
+       _id = id.trim(),
        _courseId = courseId.trim(),
        _assignmentId = assignmentId.trim(),
        _stepId = stepId.trim(),
@@ -36,8 +46,8 @@ class StudySession {
     if (_stepId.isEmpty) {
       throw ArgumentError('step id cannot be empty');
     }
-    if (_minutesSpent <= 0) {
-      throw ArgumentError('minutes spent must be greater than zero');
+    if (minutesSpent < 0 || this.secondsSpent < 0) {
+      throw ArgumentError('time spent cannot be negative');
     }
   }
 
@@ -45,7 +55,7 @@ class StudySession {
   String get courseId => _courseId;
   String get assignmentId => _assignmentId;
   String get stepId => _stepId;
-  int get minutesSpent => _minutesSpent;
+  int get minutesSpent => secondsSpent ~/ 60;
   DateTime get completedAt => _completedAt;
 
   @override
@@ -59,6 +69,6 @@ class StudySession {
 
   @override
   String toString() {
-    return 'StudySession(id: $_id, course: $_courseId, minutes: $_minutesSpent, at: $_completedAt)';
+    return 'StudySession(id: $_id, course: $_courseId, seconds: $secondsSpent, at: $_completedAt)';
   }
 }

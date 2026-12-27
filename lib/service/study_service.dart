@@ -42,18 +42,19 @@ class StudyService {
   }
 
   Course? findCourseById(String courseId) {
-    try {
-      return _courses.firstWhere((c) => c.id == courseId);
-    } catch (_) {
-      return null;
+    for (final course in _courses) {
+      if (course.id == courseId) return course;
     }
+    return null;
   }
 
   Assignment createAssignmentForCourse({
     required String courseId,
     required String assignmentId,
     required String title,
+    String notes = '',
     DateTime? dueDate,
+    bool? hasDueTime,
     AssignmentType type = AssignmentType.homework,
     List<AssignmentStep>? steps,
   }) {
@@ -66,7 +67,9 @@ class StudyService {
       id: assignmentId,
       courseId: courseId,
       title: title,
+      notes: notes,
       dueDate: dueDate,
+      hasDueTime: hasDueTime,
       type: type,
       steps: steps,
     );
@@ -101,6 +104,7 @@ class StudyService {
     String? title,
     DateTime? dueDate,
     bool clearDueDate = false,
+    bool? hasDueTime,
     AssignmentType? type,
   }) {
     final assignment = findAssignmentById(assignmentId);
@@ -111,9 +115,15 @@ class StudyService {
       assignment.title = title;
     }
     if (clearDueDate) {
-      assignment.dueDate = null;
+      assignment.setDeadline(null, hasTime: false);
     } else if (dueDate != null) {
-      assignment.dueDate = dueDate;
+      if (hasDueTime == null) {
+        assignment.dueDate = dueDate;
+      } else {
+        assignment.setDeadline(dueDate, hasTime: hasDueTime);
+      }
+    } else if (hasDueTime != null) {
+      assignment.setDeadline(assignment.dueDate, hasTime: hasDueTime);
     }
     if (type != null) {
       assignment.type = type;
@@ -125,6 +135,7 @@ class StudyService {
     required String stepId,
     required String title,
     int? estimatedMinutes,
+    String description = '',
   }) {
     final assignment = findAssignmentById(assignmentId);
     if (assignment == null) {
@@ -138,6 +149,7 @@ class StudyService {
     final step = AssignmentStep(
       id: stepId,
       title: title,
+      description: description,
       estimatedMinutes: estimatedMinutes ?? _profile.stepDurationMinutes,
     );
 

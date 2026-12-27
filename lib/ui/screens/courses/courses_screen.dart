@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/delete_dialog.dart';
-import '../../widgets/edit_delete_buttons.dart';
+import '../../widgets/course_progress.dart';
+import '../../widgets/item_options.dart';
+import '../../widgets/swipe_delete_background.dart';
 
 import '../../../model/course.dart';
 import '../../../service/focus_service.dart';
@@ -59,18 +61,28 @@ class CoursesScreen extends StatelessWidget {
     }
   }
 
-  Future<void> onDeleteCourse(BuildContext context, Course course) async {
+  Future<bool> confirmDeleteCourse(BuildContext context, Course course) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete course?',
-        message: 'Delete "${course.name}" and its assignments?',
+        message:
+            'Delete "${course.name}", its assignments, steps, and saved study history?',
       ),
     );
-    if (!context.mounted || confirmed != true) return;
+    return confirmed == true;
+  }
+
+  void deleteCourse(Course course) {
     studyService.removeCourse(course.id);
     focusService.removeSessionsForCourse(course.id);
     onChanged();
+  }
+
+  Future<void> onDeleteCourse(BuildContext context, Course course) async {
+    final confirmed = await confirmDeleteCourse(context, course);
+    if (!context.mounted || !confirmed) return;
+    deleteCourse(course);
   }
 
   @override
@@ -78,52 +90,137 @@ class CoursesScreen extends StatelessWidget {
     final courses = studyService.courses;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F8F6),
       appBar: AppBar(
-        title: const Text('Courses'),
+        backgroundColor: const Color(0xFFF8F8F6),
+        foregroundColor: const Color(0xFF242424),
+        title: const Text(
+          'Courses',
+          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
+        ),
         actions: [
           IconButton(
             onPressed: () => onAddCourse(context),
+            tooltip: 'Add course',
             icon: const Icon(Icons.add),
           ),
         ],
       ),
       body: courses.isEmpty
-          ? const Center(child: Text('No courses yet. Tap + to add one.'))
-          : ListView.builder(
-              itemCount: courses.length,
-              itemBuilder: (context, index) {
-                final course = courses[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('No courses yet.'),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () => onAddCourse(context),
+                    child: const Text('Add course'),
                   ),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: getCourseColor(course.color),
-                      radius: 10,
+                ],
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+              itemCount: courses.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Text(
+                      'Choose a course to see your assignments.',
+                      style: TextStyle(color: Color(0xFF60605E)),
                     ),
-                    title: Text(course.name),
-                    subtitle: Text(
-                      '${course.activeAssignments.length} active, ${course.totalPendingStepsCount} steps left',
+                  );
+                }
+                final course = courses[index - 1];
+                final progress = CourseProgress(course);
+                return Dismissible(
+                  key: ValueKey('course_${course.id}'),
+                  direction: DismissDirection.endToStart,
+                  background: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: SwipeDeleteBackground(),
+                  ),
+                  confirmDismiss: (_) => confirmDeleteCourse(context, course),
+                  onDismissed: (_) => deleteCourse(course),
+                  child: Card(
+                    color: const Color(0xFFF0F0EC),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                    trailing: EditDeleteButtons(
-                      onEdit: () => onEditCourse(context, course),
-                      onDelete: () => onDeleteCourse(context, course),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
                     ),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => AssignmentsScreen(
-                            course: course,
-                            studyService: studyService,
-                            focusService: focusService,
-                            onChanged: onChanged,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AssignmentsScreen(
+                              course: course,
+                              studyService: studyService,
+                              focusService: focusService,
+                              onChanged: onChanged,
+                            ),
                           ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.menu_book_outlined,
+                                color: getCourseColor(course.color),
+                                size: 23,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    course.name,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF242424),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${progress.active.length} active ${progress.active.length == 1 ? 'assignment' : 'assignments'} · ${progress.stepsLeft} ${progress.stepsLeft == 1 ? 'step' : 'steps'} left',
+                                    style: const TextStyle(
+                                      color: Color(0xFF60605E),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ItemOptions(
+                              label: 'Course options',
+                              onEdit: () => onEditCourse(context, course),
+                              onDelete: () => onDeleteCourse(context, course),
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
                 );
               },
