@@ -1,15 +1,27 @@
+class SharedStepNote {
+  final String sourceTitle;
+  final String text;
+
+  const SharedStepNote({required this.sourceTitle, required this.text});
+}
+
 class AssignmentStep {
   static const int defaultMinutes = 25;
   static const int maxMinutes = 480;
 
   final String _id;
   String _title;
+  String description;
+  String studyNotes;
+  final Map<String, SharedStepNote> sharedNotes = {};
   int _estimatedMinutes;
   bool _isCompleted;
 
   AssignmentStep({
     required String id,
     required String title,
+    this.description = '',
+    this.studyNotes = '',
     this._estimatedMinutes = defaultMinutes,
     this._isCompleted = false,
   }) : _id = id.trim(),

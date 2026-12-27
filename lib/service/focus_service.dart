@@ -12,12 +12,21 @@ class FocusService {
 
   List<StudySession> get sessions => List.unmodifiable(_sessions);
 
+  void removeSessionsForCourse(String courseId) {
+    _sessions.removeWhere((s) => s.courseId == courseId);
+  }
+
+  void removeSessionsForAssignment(String assignmentId) {
+    _sessions.removeWhere((s) => s.assignmentId == assignmentId);
+  }
+
   StudySession recordStudySession({
     required String id,
     required String courseId,
     required String assignmentId,
     required String stepId,
     required int minutesSpent,
+    int? secondsSpent,
     DateTime? completedAt,
   }) {
     final course = studyService.findCourseById(courseId);
@@ -41,6 +50,7 @@ class FocusService {
       assignmentId: assignmentId,
       stepId: stepId,
       minutesSpent: minutesSpent,
+      secondsSpent: secondsSpent,
       completedAt: completedAt,
     );
 
@@ -54,6 +64,7 @@ class FocusService {
     required String assignmentId,
     required String stepId,
     required int minutesSpent,
+    int? secondsSpent,
     DateTime? completedAt,
   }) {
     final session = recordStudySession(
@@ -62,6 +73,7 @@ class FocusService {
       assignmentId: assignmentId,
       stepId: stepId,
       minutesSpent: minutesSpent,
+      secondsSpent: secondsSpent,
       completedAt: completedAt,
     );
 
@@ -72,10 +84,14 @@ class FocusService {
 
   // total study minutes for this course
   int getTotalStudyMinutesForCourse(String courseId) {
+    return getTotalStudySecondsForCourse(courseId) ~/ 60;
+  }
+
+  int getTotalStudySecondsForCourse(String courseId) {
     var total = 0;
     for (final session in _sessions) {
       if (session.courseId == courseId) {
-        total += session.minutesSpent;
+        total += session.secondsSpent;
       }
     }
     return total;
@@ -93,11 +109,11 @@ class FocusService {
       );
       if (sessionDay == target) {
         if (courseId == null || session.courseId == courseId) {
-          total += session.minutesSpent;
+          total += session.secondsSpent;
         }
       }
     }
-    return total;
+    return total ~/ 60;
   }
 
   // progress towards daily goal (e.g. 0.5 = 50%)
@@ -117,13 +133,13 @@ class FocusService {
   int getCurrentStudyStreakDays({DateTime? relativeNow}) {
     if (_sessions.isEmpty) return 0;
 
-    final uniqueDays = _sessions.map((s) {
-      return DateTime(
-        s.completedAt.year,
-        s.completedAt.month,
-        s.completedAt.day,
-      );
-    }).toSet();
+    final uniqueDays = <DateTime>{};
+    for (final session in _sessions) {
+      if (session.secondsSpent > 0) {
+        final date = session.completedAt;
+        uniqueDays.add(DateTime(date.year, date.month, date.day));
+      }
+    }
 
     final now = relativeNow ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -155,34 +171,25 @@ class FocusService {
   int getLongestStudyStreakDays() {
     if (_sessions.isEmpty) return 0;
 
-    final sortedDays =
-        _sessions
-            .map((s) {
-              return DateTime(
-                s.completedAt.year,
-                s.completedAt.month,
-                s.completedAt.day,
-              );
-            })
-            .toSet()
-            .toList()
-          ..sort();
-
-    var longest = 1;
-    var current = 1;
-
-    for (var i = 0; i < sortedDays.length - 1; i++) {
-      final nextDay = DateTime(
-        sortedDays[i].year,
-        sortedDays[i].month,
-        sortedDays[i].day + 1,
-      );
-      if (sortedDays[i + 1] == nextDay) {
-        current++;
-        if (current > longest) longest = current;
-      } else {
-        current = 1;
+    final uniqueDays = <DateTime>{};
+    for (final session in _sessions) {
+      if (session.secondsSpent > 0) {
+        final date = session.completedAt;
+        uniqueDays.add(DateTime(date.year, date.month, date.day));
       }
+    }
+    var longest = 0;
+    for (final day in uniqueDays) {
+      final previousDay = DateTime(day.year, day.month, day.day - 1);
+      if (uniqueDays.contains(previousDay)) continue;
+
+      var current = 0;
+      var checkDay = day;
+      while (uniqueDays.contains(checkDay)) {
+        current++;
+        checkDay = DateTime(checkDay.year, checkDay.month, checkDay.day + 1);
+      }
+      if (current > longest) longest = current;
     }
 
     return longest;
@@ -193,7 +200,10 @@ class FocusService {
     final now = relativeNow ?? DateTime.now();
     final cutoff = now.subtract(const Duration(hours: 24));
     return _sessions.any(
-      (s) => s.assignmentId == assignmentId && s.completedAt.isAfter(cutoff),
+      (s) =>
+          s.assignmentId == assignmentId &&
+          s.secondsSpent > 0 &&
+          s.completedAt.isAfter(cutoff),
     );
   }
 
@@ -201,6 +211,7 @@ class FocusService {
   double calculatePriorityScore(
     Assignment assignment, {
     DateTime? relativeNow,
+    List<String>? reasons,
   }) {
     final now = relativeNow ?? DateTime.now();
 
@@ -209,36 +220,51 @@ class FocusService {
 
     if (assignment.dueDate == null) {
       urgencyScore = 20.0;
+      reasons?.add('No due date');
     } else {
-      final diff = assignment.dueDate!.difference(now);
+      final diff = assignment.deadline!.difference(now);
       hoursRemaining = diff.inHours;
 
       if (hoursRemaining < -168) {
         // more than 7 days late: lower score so current work comes first
         urgencyScore = 40.0;
-      } else if (hoursRemaining <= 0) {
+        reasons?.add('Overdue more than a week');
+      } else if (diff <= Duration.zero) {
         urgencyScore = 100.0;
+        reasons?.add('Overdue');
       } else if (hoursRemaining <= 24) {
         urgencyScore = 80.0;
+        reasons?.add('Due soon');
       } else if (hoursRemaining <= 72) {
         urgencyScore = 50.0;
+        reasons?.add('Due in the next few days');
       } else {
         urgencyScore = 20.0;
+        reasons?.add('Due later');
       }
     }
 
     final momentumScore = assignment.progress * 30.0;
+    if (momentumScore > 0) {
+      final completed = assignment.steps
+          .where((step) => step.isCompleted)
+          .length;
+      reasons?.add('$completed of ${assignment.steps.length} steps complete');
+    }
     final resumeBonus = isTaskInProgress(assignment.id, relativeNow: now)
         ? 15.0
         : 0.0;
+    if (resumeBonus > 0) reasons?.add('Studied in the last 24 hours');
 
     double typeBonus;
     switch (assignment.type) {
       case AssignmentType.exam:
         typeBonus = 15.0;
+        reasons?.add('Exam');
         break;
       case AssignmentType.project:
         typeBonus = 10.0;
+        reasons?.add('Project');
         break;
       case AssignmentType.homework:
         typeBonus = 0.0;
@@ -250,8 +276,10 @@ class FocusService {
     if (hoursRemaining != null && hoursRemaining <= 48 && hoursRemaining > 0) {
       if (assignment.remainingMinutes > 120) {
         heavyTaskBonus = 10.0; // over 2 hours
+        reasons?.add('More than 2 hours left');
       } else if (assignment.remainingMinutes >= 60) {
         heavyTaskBonus = 5.0; // between 1 and 2 hours
+        reasons?.add('At least 1 hour left');
       }
     }
 
@@ -272,16 +300,19 @@ class FocusService {
 
     for (final course in studyService.courses) {
       for (final assignment in course.activeAssignments) {
-        if (assignment.pendingSteps.isEmpty) continue;
+        final pendingSteps = assignment.pendingSteps;
+        if (pendingSteps.isEmpty && assignment.steps.isNotEmpty) continue;
 
+        final reasons = <String>[];
         final score = calculatePriorityScore(
           assignment,
           relativeNow: relativeNow,
+          reasons: reasons,
         );
 
         allActions.add(
           RecommendedAction(
-            step: assignment.pendingSteps.first,
+            step: pendingSteps.isEmpty ? null : pendingSteps.first,
             assignmentId: assignment.id,
             assignmentTitle: assignment.title,
             dueDate: assignment.dueDate,
@@ -289,145 +320,209 @@ class FocusService {
             courseName: course.name,
             courseColor: course.color,
             priorityScore: score,
+            reasons: List.unmodifiable(reasons),
           ),
         );
       }
     }
 
-    // highest score first
-    allActions.sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
-
-    return allActions.take(limit).toList();
+    final topActions = <RecommendedAction>[];
+    while (allActions.isNotEmpty && topActions.length < limit) {
+      var bestIndex = 0;
+      for (var i = 1; i < allActions.length; i++) {
+        if (allActions[i].priorityScore > allActions[bestIndex].priorityScore) {
+          bestIndex = i;
+        }
+      }
+      topActions.add(allActions.removeAt(bestIndex));
+    }
+    return topActions;
   }
 
-  RecommendedAction? getTopRecommendedStep({DateTime? relativeNow}) {
-    final steps = getTopRecommendedSteps(limit: 1, relativeNow: relativeNow);
-    return steps.isNotEmpty ? steps.first : null;
-  }
-
-  /// Summarizes today's logged focus minutes, completed steps, and session count.
   TodayWins getTodayWins({DateTime? relativeNow}) {
     final now = relativeNow ?? DateTime.now();
     int minutes = 0;
     int stepsDone = 0;
     int sessionsCount = 0;
-    for (final s in _sessions) {
-      final d = s.completedAt;
-      if (d.year == now.year && d.month == now.month && d.day == now.day) {
+    final completedSteps = <StudySession>[];
+    for (final session in _sessions) {
+      final date = session.completedAt;
+      if (date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day) {
         sessionsCount++;
-        minutes += s.minutesSpent;
-        if (s.completedStep && !s.reopened) {
-          stepsDone++;
+        minutes += session.secondsSpent;
+        if (session.completedStep && !session.reopened) {
+          var alreadyAdded = false;
+          for (final completed in completedSteps) {
+            if (completed.assignmentId == session.assignmentId &&
+                completed.stepId == session.stepId) {
+              alreadyAdded = true;
+              break;
+            }
+          }
+          if (!alreadyAdded) completedSteps.add(session);
+        }
+      }
+    }
+    for (final completed in completedSteps) {
+      for (var i = _sessions.length - 1; i >= 0; i--) {
+        final session = _sessions[i];
+        if (session.assignmentId == completed.assignmentId &&
+            session.stepId == completed.stepId &&
+            (session.completedStep || session.reopened)) {
+          if (session.completedStep) stepsDone++;
+          break;
         }
       }
     }
     return TodayWins(
-      minutes: minutes,
+      minutes: minutes ~/ 60,
       stepsDone: stepsDone,
       sessionsCount: sessionsCount,
     );
   }
 
-  /// Syncs logged sessions when a step is unticked (reopened) or re-ticked.
-  void syncStepSessions({required String stepId, required bool isDone}) {
-    for (final s in _sessions) {
+  void syncStepSessions({
+    required String stepId,
+    required bool isDone,
+    String? assignmentId,
+  }) {
+    for (var i = _sessions.length - 1; i >= 0; i--) {
+      final s = _sessions[i];
       if (s.stepId != stepId) continue;
+      if (assignmentId != null && s.assignmentId != assignmentId) continue;
       if (!isDone && s.completedStep) {
         s.completedStep = false;
         s.reopened = true;
+        break;
       } else if (isDone && s.reopened) {
         s.completedStep = true;
         s.reopened = false;
+        break;
       }
     }
   }
 
-  /// Returns the next unfinished step in the same assignment, or top global pick.
   RecommendedAction? getNextSessionStep({
     required String courseId,
     required String assignmentId,
     DateTime? relativeNow,
   }) {
-    final all = getTopRecommendedSteps(limit: 100, relativeNow: relativeNow);
-    for (final action in all) {
-      if (action.courseId == courseId && action.assignmentId == assignmentId) {
-        return action;
-      }
+    final course = studyService.findCourseById(courseId);
+    final assignment = course?.findAssignmentById(assignmentId);
+    if (course == null ||
+        assignment == null ||
+        assignment.isCompleted ||
+        assignment.pendingSteps.isEmpty) {
+      return null;
     }
-    return all.isNotEmpty ? all.first : null;
+    return RecommendedAction(
+      step: assignment.pendingSteps.first,
+      assignmentId: assignment.id,
+      assignmentTitle: assignment.title,
+      dueDate: assignment.dueDate,
+      courseId: course.id,
+      courseName: course.name,
+      courseColor: course.color,
+      priorityScore: calculatePriorityScore(
+        assignment,
+        relativeNow: relativeNow,
+      ),
+    );
   }
 
-  /// Ranks and filters assignments within a single course.
   RankedAssignments rankAssignments(
     Course course, {
     AssignmentFilter filter = AssignmentFilter.all,
     DateTime? relativeNow,
   }) {
     final now = relativeNow ?? DateTime.now();
-    final recMap = <String, RecommendedAction>{
-      for (final r in getTopRecommendedSteps(limit: 100, relativeNow: now))
-        if (r.courseId == course.id) r.assignmentId: r,
-    };
-
     int effortScore(int pendingMins, int pendingCount) {
       if (pendingMins <= 20 && pendingCount <= 2) return 1;
       if (pendingMins > 50 || pendingCount >= 4) return 3;
       return 2;
     }
 
-    final entries = course.assignments.map((a) {
-      final pending = a.steps.where((s) => !s.isCompleted).toList();
-      final pendingMins = pending.fold<int>(0, (sum, s) => sum + s.estimatedMinutes);
-      final isDone = a.isCompleted || (a.steps.isNotEmpty && pending.isEmpty);
-      final rec = recMap[a.id];
-      return _RankedEntry(
-        assignment: a,
-        isDone: isDone,
-        pendingMins: pendingMins,
-        effortScore: effortScore(pendingMins, pending.length),
-        priorityScore: rec?.priorityScore ?? (a.steps.isEmpty ? 10.0 : -100.0),
+    final entries = <_RankedEntry>[];
+    for (final assignment in course.assignments) {
+      var pendingMins = 0;
+      var pendingCount = 0;
+      for (final step in assignment.steps) {
+        if (!step.isCompleted) {
+          pendingMins += step.estimatedMinutes;
+          pendingCount++;
+        }
+      }
+      final isDone =
+          assignment.isCompleted ||
+          (assignment.steps.isNotEmpty && pendingCount == 0);
+      final priorityScore = !assignment.isCompleted && pendingCount > 0
+          ? calculatePriorityScore(assignment, relativeNow: now)
+          : (assignment.steps.isEmpty ? 10.0 : -100.0);
+      entries.add(
+        _RankedEntry(
+          assignment: assignment,
+          isDone: isDone,
+          pendingMins: pendingMins,
+          effortScore: effortScore(pendingMins, pendingCount),
+          priorityScore: priorityScore,
+        ),
       );
-    }).toList();
-
-    final incomplete = entries.where((e) => !e.isDone).toList()
-      ..sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
-    final topPriority = incomplete.isNotEmpty ? incomplete.first.assignment : null;
-
-    List<_RankedEntry> sorted = List.of(entries);
-    switch (filter) {
-      case AssignmentFilter.all:
-        break;
-      case AssignmentFilter.priority:
-        sorted.sort((a, b) {
-          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
-          return doneCmp != 0 ? doneCmp : b.priorityScore.compareTo(a.priorityScore);
-        });
-      case AssignmentFilter.easiest:
-        sorted.sort((a, b) {
-          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
-          if (doneCmp != 0) return doneCmp;
-          final effCmp = a.effortScore.compareTo(b.effortScore);
-          return effCmp != 0 ? effCmp : a.pendingMins.compareTo(b.pendingMins);
-        });
-      case AssignmentFilter.hardest:
-        sorted.sort((a, b) {
-          final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
-          if (doneCmp != 0) return doneCmp;
-          final effCmp = b.effortScore.compareTo(a.effortScore);
-          return effCmp != 0 ? effCmp : b.pendingMins.compareTo(a.pendingMins);
-        });
-      case AssignmentFilter.dueSoon:
-        sorted = sorted.where((e) => e.assignment.dueDate != null).toList()
-          ..sort((a, b) {
-            final doneCmp = (a.isDone ? 1 : 0).compareTo(b.isDone ? 1 : 0);
-            if (doneCmp != 0) return doneCmp;
-            return a.assignment.dueDate!.compareTo(b.assignment.dueDate!);
-          });
     }
 
+    _RankedEntry? topEntry;
+    for (final entry in entries) {
+      if (!entry.isDone &&
+          (topEntry == null || entry.priorityScore > topEntry.priorityScore)) {
+        topEntry = entry;
+      }
+    }
+
+    bool comesBefore(_RankedEntry first, _RankedEntry second) {
+      if (filter == AssignmentFilter.all) return false;
+      if (first.isDone != second.isDone) return !first.isDone;
+      switch (filter) {
+        case AssignmentFilter.all:
+          return false;
+        case AssignmentFilter.priority:
+          return first.priorityScore > second.priorityScore;
+        case AssignmentFilter.easiest:
+          if (first.effortScore != second.effortScore) {
+            return first.effortScore < second.effortScore;
+          }
+          return first.pendingMins < second.pendingMins;
+        case AssignmentFilter.hardest:
+          if (first.effortScore != second.effortScore) {
+            return first.effortScore > second.effortScore;
+          }
+          return first.pendingMins > second.pendingMins;
+        case AssignmentFilter.dueSoon:
+          return first.assignment.deadline!.isBefore(
+            second.assignment.deadline!,
+          );
+      }
+    }
+
+    final sorted = <_RankedEntry>[];
+    for (final entry in entries) {
+      if (filter == AssignmentFilter.dueSoon &&
+          entry.assignment.dueDate == null) {
+        continue;
+      }
+      var index = 0;
+      while (index < sorted.length && !comesBefore(entry, sorted[index])) {
+        index++;
+      }
+      sorted.insert(index, entry);
+    }
+    final assignments = <Assignment>[];
+    for (final entry in sorted) {
+      assignments.add(entry.assignment);
+    }
     return RankedAssignments(
-      topPriority: topPriority,
-      items: sorted.map((e) => e.assignment).toList(),
+      topPriority: topEntry?.assignment,
+      items: assignments,
     );
   }
 }

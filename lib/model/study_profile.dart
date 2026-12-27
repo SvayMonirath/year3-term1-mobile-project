@@ -40,25 +40,18 @@ class StudyProfile {
     int? stepDurationMinutes,
     int? breakDurationMinutes,
   }) {
-    if (dailyStudyGoalMinutes != null) {
-      this.dailyStudyGoalMinutes = dailyStudyGoalMinutes;
-    }
-    if (dailyWorkloadLimitMinutes != null) {
-      this.dailyWorkloadLimitMinutes = dailyWorkloadLimitMinutes;
-    }
-    if (stepDurationMinutes != null) {
-      this.stepDurationMinutes = stepDurationMinutes;
-    }
-    if (breakDurationMinutes != null) {
-      this.breakDurationMinutes = breakDurationMinutes;
-    }
-
-    // raise limit if goal is bigger than limit
-    if (this.dailyStudyGoalMinutes > this.dailyWorkloadLimitMinutes) {
-      this.dailyWorkloadLimitMinutes = this.dailyStudyGoalMinutes;
-    }
-
-    _checkBounds();
+    final proposed = StudyProfile(
+      dailyStudyGoalMinutes:
+          dailyStudyGoalMinutes ?? this.dailyStudyGoalMinutes,
+      dailyWorkloadLimitMinutes:
+          dailyWorkloadLimitMinutes ?? this.dailyWorkloadLimitMinutes,
+      stepDurationMinutes: stepDurationMinutes ?? this.stepDurationMinutes,
+      breakDurationMinutes: breakDurationMinutes ?? this.breakDurationMinutes,
+    );
+    this.dailyStudyGoalMinutes = proposed.dailyStudyGoalMinutes;
+    this.dailyWorkloadLimitMinutes = proposed.dailyWorkloadLimitMinutes;
+    this.stepDurationMinutes = proposed.stepDurationMinutes;
+    this.breakDurationMinutes = proposed.breakDurationMinutes;
   }
 
   @override

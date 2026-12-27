@@ -18,7 +18,7 @@ lib/
   main.dart                 # sets up services, sample data, and runs the app
   model/
     course.dart             # subject name, color, and list of assignments
-    assignment.dart         # task title, due date, type, and steps
+    assignment.dart         # task title, optional notes, due date, type, and steps
     assignment_step.dart    # small step with estimated minutes and done state
     study_session.dart      # saved record of time spent on a step
     study_profile.dart      # daily goal, workload limit, step/break length
@@ -26,26 +26,28 @@ lib/
     study_service.dart      # manages courses, assignments, steps, workload
     focus_service.dart      # logs sessions, streaks, today wins, ranking
     recommended_action.dart # combines a step with its assignment and score
-  screens/
-    home_screen.dart        # Today, Courses, History tabs
-    courses_screen.dart     # list and delete courses
-    course_form.dart        # add a course
-    assignments_screen.dart # list, sort, and delete assignments
-    assignment_form.dart    # add an assignment with optional due date
-    steps_screen.dart       # list, check off, delete, and start a step
-    step_form.dart          # add a step with minutes
-    timer_screen.dart       # plain countdown timer (Start/Pause, Reset, Done)
-    history_screen.dart     # total minutes by course and recent sessions
+  ui/
+    widgets/                # reusable UI widgets
+    screens/
+      home_screen.dart      # Today and navigation
+      history_screen.dart   # study history
+      profile_screen.dart   # study settings
+      courses/              # course list and form
+      assignments/          # assignment list and form
+      assignment_steps/     # step list and form
+      study_session/        # timer and session result
 ```
 
 ## Screens (MVP)
 
-- **Today**: Shows today's minutes vs. daily goal, steps done, streak, and top 3 suggested steps with a `Start` button.
+- **Today**: Shows up to three suggested steps, highlights the top recommendation, confirms alternative choices before starting, and offers quick add for assignments and steps. Study streak is available in the header, and settings is in the bottom bar.
 - **Courses**: Add or delete courses, and tap a course to open its assignments.
-- **Assignments**: Add, delete, or sort assignments (`all`, `priority`, `easiest`, `hardest`, `dueSoon`).
-- **Steps**: Add, delete, check off steps, or tap play to open the timer.
-- **Timer**: Shows a plain `MM:SS` countdown number with `Start`/`Pause`, `Reset`, `Done`, and `Save and stop`.
+- **Assignments**: Add, edit, delete, or sort assignments. A due date and time are optional; a date without a time is due through the end of that day. Optional notes appear on the assignment and its steps screen.
+- **Steps**: Add an optional description, edit or review study notes, delete and check off steps, start a timer, or press and hold to reorder. Steps start at the bottom; the first unfinished step is used for recommendations.
+- **Timer**: Shows the step title and description alongside a countdown with Pause/Resume, Reset, Complete step, and End session. Study notes are kept separately and can be reviewed after the session. Back and End session ask before leaving a study session.
 - **History**: Shows total minutes logged per course and a list of recent study sessions.
+- **Settings**: Change study goals and default timer lengths from the bottom navigation.
+- **Session result**: Lets the student review study notes and optionally copy them to the next unfinished step. It announces when the assignment is completed.
 
 ## How Priority Scoring Works
 
@@ -62,23 +64,31 @@ lib/
 4. **Task type**: `exam` `+15`, `project` `+10`, `homework` `+0`.
 5. **Task size (due within 48 hours, not overdue)**: `+10` if over 120 minutes left, `+5` if 60 to 120 minutes left.
 
-The `Today` tab picks the first unfinished step from each of the top 3 scoring assignments.
+The `Today` tab shows up to three high-scoring assignments. It suggests the first unfinished step, or offers to add a step if the assignment has none. Deadline ranges use whole-hour rounding. A selected midnight is an exact due time; a date without a time remains due until the following midnight.
 
 ## What We Used From Outside Class
 
 Most of the UI uses widgets covered in weeks 1 to 12 (`StatelessWidget`, `StatefulWidget`, `setState`, `ListView.builder`, `Card`, `ListTile`, `CircleAvatar`, `Checkbox`, `Form`, `TextFormField`, `DropdownButtonFormField`, `Navigator.push`/`pop`, and `BottomNavigationBar`).
 
-We used three standard APIs that were not covered in the lesson `.dart` files:
+The app uses these standard APIs that may not have been covered in the lesson `.dart` files:
 
-- **`Timer.periodic` (`dart:async`)** in `lib/screens/timer_screen.dart`
+- **`Timer.periodic` (`dart:async`)** in `lib/ui/screens/study_session/timer_screen.dart`
   - Why: Updates the countdown text by 1 second while the timer is running and cancels cleanly in `dispose()`.
   - Docs: [Timer.periodic API reference](https://api.dart.dev/dart-async/Timer/Timer.periodic.html)
-- **`showDatePicker`** in `lib/screens/assignment_form.dart`
+- **`showDatePicker`** in `lib/ui/screens/assignments/assignment_form.dart`
   - Why: Opens Flutter's built-in calendar dialog to pick an optional due date instead of parsing typed date strings.
   - Docs: [showDatePicker API reference](https://api.flutter.dev/flutter/material/showDatePicker.html)
-- **`testWidgets` (`flutter_test`)** in `test/ui_smoke_test.dart`
-  - Why: Runs an automated check for switching tabs, counting down the timer, marking a step done, and seeing it in `History`.
-  - Docs: [Testing Flutter apps](https://docs.flutter.dev/testing/overview)
+- **`showTimePicker`** in `lib/ui/screens/assignments/assignment_form.dart`
+  - Why: Lets the student optionally choose a due time using Flutter's built-in time picker.
+  - Docs: [showTimePicker API reference](https://api.flutter.dev/flutter/material/showTimePicker.html)
+- **`ReorderableListView.builder` & `ReorderableDelayedDragStartListener`** in `lib/ui/screens/assignment_steps/assignment_steps_screen.dart`
+  - Why: Lets you press and hold a step to drag and reorder it without adding an external package.
+  - Docs: [ReorderableListView API reference](https://api.flutter.dev/flutter/material/ReorderableListView-class.html)
+- **`Dismissible`** in `lib/ui/screens/assignment_steps/assignment_steps_screen.dart`
+  - Why: Lets you swipe left on a step to delete it with a confirmation dialog.
+  - Docs: [Dismissible API reference](https://api.flutter.dev/flutter/widgets/Dismissible-class.html)
+
+Debug builds start with sample courses, assignments, step descriptions, and a study note. Profile and release builds start empty. All data is kept in memory and resets when the app restarts.
 
 ## How to Run
 
@@ -100,5 +110,5 @@ We used three standard APIs that were not covered in the lesson `.dart` files:
 
 ## Current Limitations
 
-- All data is stored in memory, so closing the app resets to the sample data.
-- Edit forms and a profile settings screen are not built yet.
+- All data is stored in memory and is lost when the app closes. Debug builds reload sample data; profile and release builds start empty.
+- Study time is saved in seconds. History shows the exact time, while the daily goal shows completed whole minutes after adding the sessions together.

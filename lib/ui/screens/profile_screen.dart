@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../service/study_service.dart';
+import '../widgets/form_buttons.dart';
+
+import '../../service/study_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final StudyService studyService;
   final VoidCallback onChanged;
+  final bool embedded;
 
   const ProfileScreen({
     super.key,
     required this.studyService,
     required this.onChanged,
+    this.embedded = false,
   });
 
   @override
@@ -69,20 +73,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
         breakDurationMinutes: int.parse(breakController.text),
       );
       widget.onChanged();
-      Navigator.pop(context);
+      if (widget.embedded) {
+        setState(() => isClosing = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Settings saved')));
+      } else {
+        Navigator.pop(context);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Goals')),
+      backgroundColor: const Color(0xFFF8F8F6),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF8F8F6),
+        foregroundColor: const Color(0xFF242424),
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
           child: ListView(
             children: [
+              const Text(
+                'Study preferences',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF242424),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Set a pace that works for you.',
+                style: TextStyle(color: Color(0xFF60605E)),
+              ),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: goalController,
                 keyboardType: TextInputType.number,
@@ -126,17 +158,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 validator: (v) => validateRange(v, 1, 60),
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+              if (widget.embedded)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: onSave,
+                    child: const Text('Save settings'),
                   ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ],
-              ),
+                )
+              else
+                FormButtons(onSave: onSave),
             ],
           ),
         ),

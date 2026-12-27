@@ -72,37 +72,18 @@ class Course {
   }
 
   Assignment? findAssignmentById(String assignmentId) {
-    try {
-      return _assignments.firstWhere((a) => a.id == assignmentId);
-    } catch (_) {
-      return null;
+    for (final assignment in _assignments) {
+      if (assignment.id == assignmentId) return assignment;
     }
+    return null;
   }
 
   List<Assignment> get activeAssignments {
-    return _assignments.where((a) => !a.isCompleted).toList();
-  }
-
-  // total steps left across all homework in this class
-  int get totalPendingStepsCount {
-    var count = 0;
-    for (final assignment in activeAssignments) {
-      count += assignment.pendingSteps.length;
-    }
-    return count;
-  }
-
-  // total finished steps across all homework in this class
-  int get totalCompletedStepsCount {
-    var count = 0;
+    final active = <Assignment>[];
     for (final assignment in _assignments) {
-      for (final step in assignment.steps) {
-        if (step.isCompleted) {
-          count++;
-        }
-      }
+      if (!assignment.isCompleted) active.add(assignment);
     }
-    return count;
+    return active;
   }
 
   @override

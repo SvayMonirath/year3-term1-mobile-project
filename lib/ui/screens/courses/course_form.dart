@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../model/course.dart';
+import '../../widgets/form_buttons.dart';
+
+import '../../../model/course.dart';
 
 class CourseForm extends StatefulWidget {
   final Course? course;
@@ -32,7 +34,7 @@ class _CourseFormState extends State<CourseForm> {
 
   String? validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'need name';
+      return 'Enter a course name';
     }
     return null;
   }
@@ -42,7 +44,8 @@ class _CourseFormState extends State<CourseForm> {
     if (_formKey.currentState!.validate()) {
       isClosing = true;
       final existing = widget.course;
-      final course = existing ??
+      final course =
+          existing ??
           Course(
             id: 'c_${DateTime.now().microsecondsSinceEpoch}',
             name: nameController.text.trim(),
@@ -66,39 +69,36 @@ class _CourseFormState extends State<CourseForm> {
         padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: ListView(
             children: [
-              TextFormField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: 'Course name'),
-                validator: validateName,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<CourseColor>(
-                initialValue: selectedColor,
-                decoration: const InputDecoration(labelText: 'Color'),
-                items: CourseColor.values.map((c) {
-                  return DropdownMenuItem(value: c, child: Text(c.name));
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      selectedColor = value;
-                    });
-                  }
-                },
-              ),
+              const Text('Give your course a name and a color.'),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: 'Course name'),
+                    validator: validateName,
                   ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(onPressed: onSave, child: const Text('Save')),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<CourseColor>(
+                    isExpanded: true,
+                    initialValue: selectedColor,
+                    decoration: const InputDecoration(labelText: 'Color'),
+                    items: CourseColor.values.map((c) {
+                      return DropdownMenuItem(value: c, child: Text(c.name));
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          selectedColor = value;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  FormButtons(onSave: onSave),
                 ],
               ),
             ],

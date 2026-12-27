@@ -42,35 +42,19 @@ class StudyService {
   }
 
   Course? findCourseById(String courseId) {
-    try {
-      return _courses.firstWhere((c) => c.id == courseId);
-    } catch (_) {
-      return null;
+    for (final course in _courses) {
+      if (course.id == courseId) return course;
     }
-  }
-
-  void updateCourse({
-    required String courseId,
-    String? name,
-    CourseColor? color,
-  }) {
-    final course = findCourseById(courseId);
-    if (course == null) {
-      throw ArgumentError('course not found');
-    }
-    if (name != null) {
-      course.name = name;
-    }
-    if (color != null) {
-      course.color = color;
-    }
+    return null;
   }
 
   Assignment createAssignmentForCourse({
     required String courseId,
     required String assignmentId,
     required String title,
+    String notes = '',
     DateTime? dueDate,
+    bool? hasDueTime,
     AssignmentType type = AssignmentType.homework,
     List<AssignmentStep>? steps,
   }) {
@@ -83,7 +67,9 @@ class StudyService {
       id: assignmentId,
       courseId: courseId,
       title: title,
+      notes: notes,
       dueDate: dueDate,
+      hasDueTime: hasDueTime,
       type: type,
       steps: steps,
     );
@@ -117,6 +103,8 @@ class StudyService {
     required String assignmentId,
     String? title,
     DateTime? dueDate,
+    bool clearDueDate = false,
+    bool? hasDueTime,
     AssignmentType? type,
   }) {
     final assignment = findAssignmentById(assignmentId);
@@ -126,8 +114,16 @@ class StudyService {
     if (title != null) {
       assignment.title = title;
     }
-    if (dueDate != null) {
-      assignment.dueDate = dueDate;
+    if (clearDueDate) {
+      assignment.setDeadline(null, hasTime: false);
+    } else if (dueDate != null) {
+      if (hasDueTime == null) {
+        assignment.dueDate = dueDate;
+      } else {
+        assignment.setDeadline(dueDate, hasTime: hasDueTime);
+      }
+    } else if (hasDueTime != null) {
+      assignment.setDeadline(assignment.dueDate, hasTime: hasDueTime);
     }
     if (type != null) {
       assignment.type = type;
@@ -139,6 +135,7 @@ class StudyService {
     required String stepId,
     required String title,
     int? estimatedMinutes,
+    String description = '',
   }) {
     final assignment = findAssignmentById(assignmentId);
     if (assignment == null) {
@@ -152,6 +149,7 @@ class StudyService {
     final step = AssignmentStep(
       id: stepId,
       title: title,
+      description: description,
       estimatedMinutes: estimatedMinutes ?? _profile.stepDurationMinutes,
     );
 
@@ -167,7 +165,13 @@ class StudyService {
     if (assignment == null) {
       throw ArgumentError('assignment not found');
     }
-    return assignment.removeStep(stepId);
+    final removed = assignment.removeStep(stepId);
+    if (removed &&
+        assignment.steps.isNotEmpty &&
+        assignment.pendingSteps.isEmpty) {
+      assignment.completeAll();
+    }
+    return removed;
   }
 
   void completeStep({required String assignmentId, required String stepId}) {
