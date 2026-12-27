@@ -44,7 +44,6 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
         builder: (context) => AssignmentForm(courseId: widget.course.id),
       ),
     );
-    if (!mounted) return;
     if (newAssignment != null) {
       setState(() {
         widget.studyService.createAssignmentForCourse(
@@ -69,7 +68,6 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
             AssignmentForm(courseId: widget.course.id, assignment: assignment),
       ),
     );
-    if (!mounted) return;
     if (updated != null) {
       setState(() {});
       widget.onChanged();
@@ -101,7 +99,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
 
   Future<void> onDeleteAssignment(Assignment assignment) async {
     final confirmed = await confirmDeleteAssignment(assignment);
-    if (!mounted || !confirmed) return;
+    if (!confirmed) return;
     deleteAssignment(assignment);
   }
 
@@ -150,40 +148,30 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 16.0;
-                    final columns = constraints.maxWidth >= 440 ? 3 : 2;
-                    final width =
-                        (constraints.maxWidth - gap * (columns - 1)) / columns;
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: 16,
-                      children: [
-                        SizedBox(
-                          width: width,
-                          child: _OverviewItem(
-                            value: '${progress.active.length}',
-                            label: 'Active assignments',
-                          ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: _OverviewItem(
-                            value: '${progress.stepsLeft}',
-                            label: 'Steps left',
-                          ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: _OverviewItem(
-                            value: formatStudyTime(studySeconds),
-                            label: 'Total study time',
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _OverviewItem(
+                        value: '${progress.active.length}',
+                        label: 'Active assignments',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _OverviewItem(
+                        value: '${progress.stepsLeft}',
+                        label: 'Steps left',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _OverviewItem(
+                        value: formatStudyTime(studySeconds),
+                        label: 'Total study time',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -344,7 +332,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                           ),
                         ),
                       );
-                      if (mounted) setState(() {});
+                      setState(() {});
                     },
                   ),
                 ),
