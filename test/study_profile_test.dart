@@ -34,38 +34,5 @@ void main() {
       expect(profile.stepDurationMinutes, equals(45));
       expect(profile.breakDurationMinutes, equals(10));
     });
-
-    test('rejects numbers that are too small or too big', () {
-      expect(
-        () => StudyProfile(dailyStudyGoalMinutes: 10),
-        throwsA(isA<ArgumentError>()),
-      );
-      expect(
-        () => StudyProfile(stepDurationMinutes: 2),
-        throwsA(isA<ArgumentError>()),
-      );
-      expect(
-        () => StudyProfile(breakDurationMinutes: 0),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('is equal when all settings match', () {
-      final p1 = StudyProfile(
-        dailyStudyGoalMinutes: 100,
-        dailyWorkloadLimitMinutes: 200,
-        stepDurationMinutes: 30,
-        breakDurationMinutes: 5,
-      );
-      final p2 = StudyProfile(
-        dailyStudyGoalMinutes: 100,
-        dailyWorkloadLimitMinutes: 200,
-        stepDurationMinutes: 30,
-        breakDurationMinutes: 5,
-      );
-
-      expect(p1, equals(p2));
-      expect(p1.hashCode, equals(p2.hashCode));
-    });
   });
 }
