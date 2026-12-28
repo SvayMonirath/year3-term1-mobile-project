@@ -59,7 +59,7 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
       ),
     );
-    if (mounted) isClosing = false;
+    isClosing = false;
   }
 
   void goBack() {
