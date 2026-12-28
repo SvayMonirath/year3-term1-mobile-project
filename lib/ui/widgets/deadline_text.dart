@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../model/assignment.dart';
 
+String formatSimpleDate(DateTime date) {
+  return '${date.day}/${date.month}/${date.year}';
+}
+
 String formatDeadline(
   BuildContext context,
   Assignment assignment, {
@@ -10,12 +14,9 @@ String formatDeadline(
   final due = assignment.dueDate;
   if (due == null) return 'No due date';
 
-  final localizations = MaterialLocalizations.of(context);
-  final date = due.year == now.year
-      ? localizations.formatMediumDate(due)
-      : localizations.formatShortDate(due);
+  final date = formatSimpleDate(due);
   final time = assignment.hasDueTime
-      ? ' at ${TimeOfDay.fromDateTime(due).format(context).replaceAll(' ', '\u00a0')}'
+      ? ' at ${TimeOfDay.fromDateTime(due).format(context)}'
       : '';
   if (assignment.isCompleted) return 'Due $date$time';
   if (!now.isBefore(assignment.deadline!)) {

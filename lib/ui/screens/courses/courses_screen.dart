@@ -43,7 +43,6 @@ class CoursesScreen extends StatelessWidget {
       context,
       MaterialPageRoute(builder: (context) => const CourseForm()),
     );
-    if (!context.mounted) return;
     if (newCourse != null) {
       studyService.addCourse(newCourse);
       onChanged();
@@ -55,7 +54,6 @@ class CoursesScreen extends StatelessWidget {
       context,
       MaterialPageRoute(builder: (context) => CourseForm(course: course)),
     );
-    if (!context.mounted) return;
     if (updated != null) {
       onChanged();
     }
@@ -81,7 +79,7 @@ class CoursesScreen extends StatelessWidget {
 
   Future<void> onDeleteCourse(BuildContext context, Course course) async {
     final confirmed = await confirmDeleteCourse(context, course);
-    if (!context.mounted || !confirmed) return;
+    if (!confirmed) return;
     deleteCourse(course);
   }
 

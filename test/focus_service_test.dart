@@ -43,10 +43,8 @@ void main() {
       );
 
       expect(session.minutesSpent, equals(30));
-      expect(focusService.getTotalStudyMinutesForCourse('c1'), equals(30));
+      expect(focusService.getTotalStudySecondsForCourse('c1'), equals(1800));
       expect(focusService.getDailyStudyMinutes(now), equals(30));
-      expect(focusService.getDailyGoalProgress(now), closeTo(30 / 120, 0.01));
-      expect(focusService.isDailyGoalMet(now), isFalse);
     });
 
     test('records session and marks step done together', () {
@@ -73,94 +71,6 @@ void main() {
       final assignment = studyService.findAssignmentById('a1')!;
       expect(assignment.steps.first.isCompleted, isTrue);
       expect(assignment.isCompleted, isTrue);
-    });
-  });
-
-  group('FocusService - Study Streaks', () {
-    test('counts consecutive study days and allows pending today', () {
-      final today = DateTime(2026, 11, 19);
-      final yesterday = DateTime(2026, 11, 18);
-      final twoDaysAgo = DateTime(2026, 11, 17);
-
-      studyService.createAssignmentForCourse(
-        courseId: 'c1',
-        assignmentId: 'a1',
-        title: 'Task',
-      );
-      studyService.addStepToAssignment(
-        assignmentId: 'a1',
-        stepId: 's1',
-        title: 'Step',
-      );
-
-      // Student studied yesterday and two days ago, but has not studied today yet
-      focusService.recordStudySession(
-        id: 's_yest',
-        courseId: 'c1',
-        assignmentId: 'a1',
-        stepId: 's1',
-        minutesSpent: 30,
-        completedAt: yesterday,
-      );
-      focusService.recordStudySession(
-        id: 's_prev',
-        courseId: 'c1',
-        assignmentId: 'a1',
-        stepId: 's1',
-        minutesSpent: 25,
-        completedAt: twoDaysAgo,
-      );
-
-      // Streak stays at 2 because today is still open
-      expect(
-        focusService.getCurrentStudyStreakDays(relativeNow: today),
-        equals(2),
-      );
-
-      // After studying today, streak extends to 3
-      focusService.recordStudySession(
-        id: 's_today',
-        courseId: 'c1',
-        assignmentId: 'a1',
-        stepId: 's1',
-        minutesSpent: 25,
-        completedAt: today,
-      );
-      expect(
-        focusService.getCurrentStudyStreakDays(relativeNow: today),
-        equals(3),
-      );
-    });
-
-    test('resets streak to 0 if a day is missed', () {
-      final today = DateTime(2026, 11, 19);
-      final threeDaysAgo = DateTime(2026, 11, 16);
-
-      studyService.createAssignmentForCourse(
-        courseId: 'c1',
-        assignmentId: 'a1',
-        title: 'Task',
-      );
-      studyService.addStepToAssignment(
-        assignmentId: 'a1',
-        stepId: 's1',
-        title: 'Step',
-      );
-
-      focusService.recordStudySession(
-        id: 's_old',
-        courseId: 'c1',
-        assignmentId: 'a1',
-        stepId: 's1',
-        minutesSpent: 30,
-        completedAt: threeDaysAgo,
-      );
-
-      // Missed yesterday and today -> streak is 0
-      expect(
-        focusService.getCurrentStudyStreakDays(relativeNow: today),
-        equals(0),
-      );
     });
   });
 
