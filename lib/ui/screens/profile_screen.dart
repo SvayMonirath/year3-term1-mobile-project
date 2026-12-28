@@ -21,12 +21,10 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController goalController;
   late final TextEditingController limitController;
   late final TextEditingController stepController;
   late final TextEditingController breakController;
-  bool isClosing = false;
 
   @override
   void initState() {
@@ -55,31 +53,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  String? validateRange(String? value, int min, int max) {
-    final n = int.tryParse(value ?? '');
-    if (n == null) return 'need number';
-    if (n < min || n > max) return 'must be $min to $max';
-    return null;
-  }
-
   void onSave() {
-    if (isClosing) return;
-    if (_formKey.currentState!.validate()) {
-      isClosing = true;
-      widget.studyService.updateProfile(
-        dailyStudyGoalMinutes: int.parse(goalController.text),
-        dailyWorkloadLimitMinutes: int.parse(limitController.text),
-        stepDurationMinutes: int.parse(stepController.text),
-        breakDurationMinutes: int.parse(breakController.text),
-      );
-      widget.onChanged();
-      if (widget.embedded) {
-        setState(() => isClosing = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Settings saved')));
-      } else {
-        Navigator.pop(context);
-      }
+    final p = widget.studyService.profile;
+    widget.studyService.updateProfile(
+      dailyStudyGoalMinutes:
+          int.tryParse(goalController.text) ?? p.dailyStudyGoalMinutes,
+      dailyWorkloadLimitMinutes:
+          int.tryParse(limitController.text) ?? p.dailyWorkloadLimitMinutes,
+      stepDurationMinutes:
+          int.tryParse(stepController.text) ?? p.stepDurationMinutes,
+      breakDurationMinutes:
+          int.tryParse(breakController.text) ?? p.breakDurationMinutes,
+    );
+    widget.onChanged();
+    if (widget.embedded) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Settings saved')));
+    } else {
+      Navigator.pop(context);
     }
   }
 
@@ -97,79 +89,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              const Text(
-                'Study preferences',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF242424),
+        child: ListView(
+          children: [
+            const Text(
+              'Study preferences',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF242424),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Set a pace that works for you.',
+              style: TextStyle(color: Color(0xFF60605E)),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: goalController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Daily goal (min)',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: limitController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Daily workload limit (min)',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: stepController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Default step length (min)',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: breakController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Break length (min)',
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (widget.embedded)
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: onSave,
+                  child: const Text('Save settings'),
                 ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Set a pace that works for you.',
-                style: TextStyle(color: Color(0xFF60605E)),
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: goalController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Daily goal (min)',
-                ),
-                validator: (v) => validateRange(v, 15, 720),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: limitController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Daily workload limit (min)',
-                ),
-                validator: (v) {
-                  final err = validateRange(v, 15, 720);
-                  if (err != null) return err;
-                  final goal = int.tryParse(goalController.text) ?? 0;
-                  final limit = int.parse(v!);
-                  if (limit < goal) return 'must be at least $goal';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: stepController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Default step length (min)',
-                ),
-                validator: (v) => validateRange(v, 5, 120),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: breakController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Break length (min)',
-                ),
-                validator: (v) => validateRange(v, 1, 60),
-              ),
-              const SizedBox(height: 20),
-              if (widget.embedded)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ElevatedButton(
-                    onPressed: onSave,
-                    child: const Text('Save settings'),
-                  ),
-                )
-              else
-                FormButtons(onSave: onSave),
-            ],
-          ),
+              )
+            else
+              FormButtons(onSave: onSave),
+          ],
         ),
       ),
     );
