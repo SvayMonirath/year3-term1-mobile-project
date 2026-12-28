@@ -1,139 +1,48 @@
 import 'package:flutter/material.dart';
 
-import '../../model/assignment_step.dart';
-import '../../model/course.dart';
 import '../../service/focus_service.dart';
 import '../../service/recommended_action.dart';
 import '../../service/study_service.dart';
 import '../widgets/deadline_text.dart';
-import '../widgets/home_bottom_nav.dart';
-import '../widgets/quick_add_flow.dart';
 import '../widgets/today_cards.dart';
-import 'assignment_steps/assignment_step_form.dart';
-import 'courses/course_form.dart';
-import 'courses/courses_screen.dart';
-import 'history_screen.dart';
-import 'profile_screen.dart';
 import 'study_session/timer_screen.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   final StudyService studyService;
   final FocusService focusService;
+  final VoidCallback onChanged;
+  final Future<void> Function() onAddCourse;
+  final Future<void> Function(String assignmentId) onAddStep;
 
   const HomeScreen({
     super.key,
     required this.studyService,
     required this.focusService,
+    required this.onChanged,
+    required this.onAddCourse,
+    required this.onAddStep,
   });
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  int currentIndex = 0;
-
-  void refresh() {
-    setState(() {});
-  }
-
-  void openTimer(RecommendedAction action) {
+  void openTimer(BuildContext context, RecommendedAction action) {
     if (action.needsStep) return;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => TimerScreen(
-          focusService: widget.focusService,
+          focusService: focusService,
           action: action,
-          onChanged: refresh,
+          onChanged: onChanged,
         ),
       ),
     );
   }
 
-  Future<void> confirmAlternative(RecommendedAction action) async {
-    if (action.needsStep) {
-      await addStepForAssignment(action.assignmentId);
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Start this step?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              action.step.title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Text('Assignment: ${action.assignmentTitle}'),
-            Text('Course: ${action.courseName}'),
-            Text('${action.step.estimatedMinutes} min'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Start focus'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    openTimer(action);
-  }
-
-  Future<void> addCourse() async {
-    final course = await Navigator.push<Course>(
-      context,
-      MaterialPageRoute(builder: (context) => const CourseForm()),
-    );
-    if (course == null) return;
-    widget.studyService.addCourse(course);
-    refresh();
-  }
-
-  Future<void> addStepForAssignment(String assignmentId) async {
-    final step = await Navigator.push<AssignmentStep>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AssignmentStepForm(
-          defaultMinutes: widget.studyService.profile.stepDurationMinutes,
-        ),
-      ),
-    );
-    if (step == null) return;
-    widget.studyService.addStepToAssignment(
-      assignmentId: assignmentId,
-      stepId: step.id,
-      title: step.title,
-      estimatedMinutes: step.estimatedMinutes,
-      description: step.description,
-    );
-    refresh();
-  }
-
-  Future<void> quickAdd() {
-    return showQuickAddFlow(
-      context: context,
-      studyService: widget.studyService,
-      onAddCourse: addCourse,
-      onAddStep: addStepForAssignment,
-      onChanged: refresh,
-    );
-  }
-
-  String recommendationReason(RecommendedAction action, DateTime now) {
-    final assignment = widget.studyService.findAssignmentById(
-      action.assignmentId,
-    );
+  String recommendationReason(
+    BuildContext context,
+    RecommendedAction action,
+    DateTime now,
+  ) {
+    final assignment = studyService.findAssignmentById(action.assignmentId);
     if (assignment == null) return action.reasons.join(' · ');
     return [
       formatDeadline(context, assignment, now: now),
@@ -141,19 +50,20 @@ class _HomeScreenState extends State<HomeScreen> {
     ].join(' · ');
   }
 
-  Widget buildTodayTab() {
+  @override
+  Widget build(BuildContext context) {
     final now = DateTime.now();
-    final minutes = widget.focusService.getDailyStudyMinutes(now);
-    final goal = widget.studyService.profile.dailyStudyGoalMinutes;
-    final picks = widget.focusService.getTopRecommendedSteps(
+    final minutes = focusService.getDailyStudyMinutes(now);
+    final goal = studyService.profile.dailyStudyGoalMinutes;
+    final picks = focusService.getTopRecommendedSteps(
       limit: 3,
       relativeNow: now,
     );
-    final overloaded = widget.studyService.isWorkloadOverloaded(
+    final overloaded = studyService.isWorkloadOverloaded(
       now,
       includeOverdue: true,
     );
-    final workload = widget.studyService.calculateDailyWorkloadMinutes(
+    final workload = studyService.calculateDailyWorkloadMinutes(
       now,
       includeOverdue: true,
     );
@@ -196,28 +106,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.studyService.courses.isEmpty
+                      studyService.courses.isEmpty
                           ? 'Start with a course'
                           : 'No steps ready yet',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      widget.studyService.courses.isEmpty
+                      studyService.courses.isEmpty
                           ? 'Add a course, then break your assignments into small steps.'
                           : 'Add an assignment or step, or check your courses.',
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: widget.studyService.courses.isEmpty
-                          ? addCourse
-                          : quickAdd,
-                      child: Text(
-                        widget.studyService.courses.isEmpty
-                            ? 'Add course'
-                            : 'Add coursework',
+                    if (studyService.courses.isEmpty) ...[
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: onAddCourse,
+                        child: const Text('Add course'),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -234,10 +140,10 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
             TopRecommendationCard(
               action: picks.first,
-              reason: recommendationReason(picks.first, now),
+              reason: recommendationReason(context, picks.first, now),
               onAction: () => picks.first.needsStep
-                  ? addStepForAssignment(picks.first.assignmentId)
-                  : openTimer(picks.first),
+                  ? onAddStep(picks.first.assignmentId)
+                  : openTimer(context, picks.first),
             ),
             if (picks.length > 1) ...[
               const SizedBox(height: 28),
@@ -250,42 +156,14 @@ class _HomeScreenState extends State<HomeScreen> {
               for (final action in picks.skip(1))
                 AlternativeRecommendationCard(
                   action: action,
-                  reason: recommendationReason(action, now),
-                  onAction: () => confirmAlternative(action),
+                  reason: recommendationReason(context, action, now),
+                  onAction: () => action.needsStep
+                      ? onAddStep(action.assignmentId)
+                      : openTimer(context, action),
                 ),
             ],
           ],
         ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pages = [
-      buildTodayTab(),
-      CoursesScreen(
-        studyService: widget.studyService,
-        focusService: widget.focusService,
-        onChanged: refresh,
-      ),
-      HistoryScreen(
-        studyService: widget.studyService,
-        focusService: widget.focusService,
-      ),
-      ProfileScreen(
-        studyService: widget.studyService,
-        onChanged: refresh,
-        embedded: true,
-      ),
-    ];
-
-    return Scaffold(
-      body: pages[currentIndex],
-      bottomNavigationBar: HomeBottomNav(
-        currentIndex: currentIndex,
-        onSelect: (index) => setState(() => currentIndex = index),
-        onQuickAdd: quickAdd,
       ),
     );
   }

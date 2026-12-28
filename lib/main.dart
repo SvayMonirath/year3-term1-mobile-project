@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'ui/screens/home_screen.dart';
+import 'ui/screens/main_screen.dart';
 import 'service/focus_service.dart';
 import 'service/study_service.dart';
 
@@ -25,7 +25,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Study Focus',
       debugShowCheckedModeBanner: false,
-      home: HomeScreen(studyService: studyService, focusService: focusService),
+      home: MainScreen(studyService: studyService, focusService: focusService),
     );
   }
 }
